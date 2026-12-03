@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IrisVision AI v2.0 — Prototipe Sementara</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--p:#0f766e;--pd:#064e49;--pl:#ccfbf1;--bg:#f2f7f7;--card:#fff;--ink:#14232b;--mut:#5d6f78;--line:#e1eaec;--soft:#eef3fb;--red:#b91c1c;--redbg:#fde8e6;--amb:#f59e0b;--ambbg:#fff2cc;--grn:#0f766e;--blu:#1d4ed8}
+*{box-sizing:border-box}
+html,body{margin:0;font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);font-size:14px}
+button{font-family:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit;font-size:14px;color:var(--ink)}
+a{color:var(--blu);text-decoration:none}
+.shell{display:flex;min-height:100vh}
+.side{width:250px;flex:none;background:#fff;border-right:1px solid var(--line);padding:18px 14px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow:auto}
+.logo{display:flex;gap:10px;align-items:center;margin-bottom:16px}
+.logo .ic{width:38px;height:38px;border-radius:10px;background:var(--p);color:#fff;display:grid;place-items:center;font-weight:800}
+.logo b{display:block;font-size:15px;color:var(--pd)}.logo small{font-size:10px;letter-spacing:.06em;color:var(--mut)}
+.nav-label{font-size:10px;letter-spacing:.08em;color:var(--mut);font-weight:700;margin:16px 8px 6px}
+.nav a{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;color:var(--ink);font-weight:600;margin-bottom:2px;cursor:pointer}
+.nav a:hover{background:#f1f5f9}.nav a.on{background:var(--pl);color:var(--pd)}
+.nav a i{font-style:normal;width:18px;text-align:center}
+.btn{border:0;border-radius:10px;padding:11px 18px;font-weight:700;background:var(--p);color:#fff;display:inline-flex;gap:8px;align-items:center;justify-content:center}
+.btn:hover{background:var(--pd)}.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sec{background:#fff;color:var(--p);border:1px solid var(--p)}.btn.sec:hover{background:var(--pl)}
+.btn.soft{background:#e8f3f2;color:var(--pd)}.btn.red{background:#fff;color:var(--red);border:1px solid #f1a9a0}.btn.red:hover{background:var(--redbg)}
+.btn.sm{padding:6px 11px;font-size:12px;border-radius:8px}.btn.block{width:100%}
+.mfoot{margin-top:auto;background:#eef6f5;border-radius:12px;padding:12px;font-size:12px}
+.mfoot b{display:block;margin-top:3px}.mfoot span{float:right;background:var(--pl);color:var(--pd);padding:2px 8px;border-radius:9px;font-size:10px;font-weight:700}
+.main{flex:1;min-width:0}
+.top{background:#fff;border-bottom:1px solid var(--line);padding:12px 28px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5}
+.top .fk{background:var(--pl);color:var(--pd);padding:6px 12px;border-radius:9px;font-weight:700;font-size:12px}
+.top .crumb{color:var(--mut);font-size:12px}
+.top .usr{margin-left:auto;display:flex;gap:12px;align-items:center;text-align:right}
+.top .usr b{display:block;font-size:13px}
+.chip{display:inline-block;background:var(--pl);color:var(--pd);font-size:10px;font-weight:800;letter-spacing:.04em;padding:2px 8px;border-radius:8px;text-transform:uppercase}
+.av{width:36px;height:36px;border-radius:50%;background:var(--p);color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px}
+.page{padding:24px 28px 40px;max-width:1280px}
+h1{font-size:28px;margin:4px 0 6px;letter-spacing:-.02em}
+h2{font-size:17px;margin:0 0 4px}h3{font-size:14px;margin:0 0 8px}
+.eyebrow{font-size:11px;letter-spacing:.08em;font-weight:700;color:var(--p);text-transform:uppercase}
+.sub{color:var(--mut);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:18px;box-shadow:0 1px 2px rgba(15,60,60,.04)}
+.grid{display:grid;gap:18px}.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:1fr 1fr}.g4{grid-template-columns:repeat(4,1fr)}
+.g21{grid-template-columns:2fr 1fr}.g12{grid-template-columns:1fr 1.25fr}
+.stat{padding:18px;border-radius:16px;background:#fff;border:1px solid var(--line);border-bottom:4px solid var(--p)}
+.stat.red{border-bottom-color:var(--red)}.stat .n{font-size:34px;font-weight:800;line-height:1}.stat .n small{font-size:14px;font-weight:600;color:var(--mut)}
+.stat .l{font-size:11px;letter-spacing:.06em;color:var(--mut);font-weight:700;text-transform:uppercase;margin-bottom:8px}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.02em}
+.b-r{background:var(--red);color:#fff}.b-s{background:var(--amb);color:#3b2a00}.b-l{background:var(--p);color:#fff}
+.b-gr{background:#dcf3ec;color:#0f766e}.b-bl{background:#dbeafe;color:#1d4ed8}.b-ye{background:#fff0c7;color:#8a5a00}.b-gy{background:#e7ebf0;color:#44546a}.b-rd{background:var(--redbg);color:var(--red)}
+label.l{display:block;font-weight:700;font-size:12.5px;margin:12px 0 6px}
+.req{color:var(--red)}
+.inp{width:100%;border:1px solid #d3dfe2;background:#f8fafc;border-radius:10px;padding:11px 12px}
+.inp:focus{outline:2px solid #99d5cf;background:#fff}
+.inp.err{border-color:var(--red);background:#fff7f6}
+.errt{color:var(--red);font-size:12px;margin-top:4px}
+.hint{font-size:12px;color:var(--mut);margin-top:4px}
+.seg{display:flex;background:#eef2f8;border-radius:11px;padding:4px;gap:4px}
+.seg button{flex:1;border:0;background:transparent;border-radius:8px;padding:10px;font-weight:700;color:#4b5b6a}
+.seg button.on{background:var(--p);color:#fff}
+.seg.tabs button.on{background:#fff;color:var(--pd);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.alert{display:flex;gap:12px;border-radius:12px;padding:12px 16px;font-size:13px;margin-bottom:14px}
+.a-warn{background:var(--ambbg);color:#7a5200;border:1px solid #f0d58a}.a-err{background:var(--redbg);color:#8d1f14;border:1px solid #f1b3ac}
+.a-info{background:#e7f0ff;color:#1e3a8a;border:1px solid #bcd3fb}.a-ok{background:#e1f7ee;color:#0b5b4c;border:1px solid #a5e0cb}
+.a-red{background:#b91c1c;color:#fff}
+table.t{width:100%;border-collapse:collapse}
+table.t th{background:#f0f5f9;text-align:left;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);padding:12px 12px;font-weight:700}
+table.t td{padding:13px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+table.t tr.rowred td{background:#fff5f3}
+table.t tr:hover td{background:#fafcfd}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+.tag{background:#e8eefc;color:#3b4f7a;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600}
+.pager{display:flex;justify-content:space-between;align-items:center;padding:14px 12px;color:var(--mut);font-size:13px}
+.pager .pg button{border:0;background:#f0f5f9;border-radius:8px;width:32px;height:32px;margin-left:4px;font-weight:700}.pager .pg button.on{background:var(--p);color:#fff}
+.bar{height:8px;background:#e8eef2;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%}
+.steps{display:flex;gap:16px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 20px;margin-bottom:18px}
+.step{display:flex;gap:10px;align-items:center;opacity:.55}.step.on{opacity:1}.step .n{width:34px;height:34px;border-radius:10px;background:#e3ecf5;display:grid;place-items:center;font-weight:800}
+.step.on .n{background:var(--p);color:#fff}.step small{display:block;font-size:10px;letter-spacing:.06em;color:var(--mut);font-weight:700}
+.steps .ln{flex:1;height:3px;background:#dbe6ee;border-radius:2px}
+.kel{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:#eef3fb;margin-bottom:8px;cursor:pointer;border:1px solid transparent}
+.kel.danger{background:var(--redbg)}.kel.on{border-color:var(--p);box-shadow:0 0 0 2px #b8e5e0}
+.kel input{margin-top:3px;width:18px;height:18px;accent-color:var(--p)}
+.kel b{display:block}.kel small{color:var(--mut)}
+.drop{border:2px dashed #9ec9c5;border-radius:14px;background:#f4fbfa;padding:20px;text-align:center;min-height:250px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px}
+.drop.over{background:#d9f3ef;border-color:var(--p)}
+.fx{position:relative;display:block;border-radius:12px;overflow:hidden;background:#000;line-height:0}
+.fx img{width:100%;max-height:360px;object-fit:contain;display:block;background:#000}
+.hm{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen}
+.overlay{position:fixed;inset:0;background:rgba(15,30,40,.55);backdrop-filter:blur(5px);display:grid;place-items:center;z-index:50}
+.modal{background:#fff;border-radius:20px;padding:26px;width:min(600px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.3);max-height:92vh;overflow:auto}
+.tick{width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;font-size:12px;font-weight:800;flex:none}
+.tk-ok{background:#c4f1e4;color:#0b6b57}.tk-run{background:#dbeafe;color:#1d4ed8}.tk-wait{background:#eef2f6;color:#9aa8b4}
+.toast{position:fixed;right:22px;bottom:22px;background:#12313a;color:#fff;border-radius:12px;padding:13px 18px;z-index:99;box-shadow:0 8px 30px rgba(0,0,0,.3);max-width:360px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.cp{background:#eaf0fb;border-radius:8px;padding:6px 11px;font-size:12.5px}.cp b{color:var(--pd)}.cp.dg{background:var(--redbg);color:var(--red)}
+.opt{border:1.5px solid var(--line);border-radius:12px;padding:12px;font-weight:600;cursor:pointer;display:flex;gap:8px;align-items:center;background:#f8fafc}
+.opt.on{border-color:var(--p);background:#e6f7f4}.opt.on.d{border-color:var(--red);background:var(--redbg);color:var(--red)}.opt.dis{opacity:.6;cursor:not-allowed}
+.opt input{accent-color:var(--p)}
+.lvl3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.login{min-height:100vh;display:grid;place-items:center;background:linear-gradient(135deg,#e6f6f3,#f3f7ff);padding:20px}
+.lcard{background:#fff;border-radius:26px;padding:34px 36px;width:min(500px,100%);box-shadow:0 18px 60px rgba(15,60,60,.12)}
+.lcard .big{width:62px;height:62px;border-radius:16px;background:var(--p);color:#fff;display:grid;place-items:center;font-size:26px;font-weight:800;margin:0 auto 12px}
+.demo{background:#f4f8fb;border:1px dashed #b7c9d6;border-radius:12px;padding:12px;font-size:12px;margin-top:16px;color:#3a4d5a}
+.demo code{background:#e4edf3;padding:1px 6px;border-radius:5px}
+.demo a{cursor:pointer;font-weight:700}
+.letter{background:#fff;border:1px solid var(--line);max-width:820px;margin:0 auto;padding:44px 52px;box-shadow:0 6px 28px rgba(15,60,60,.1);line-height:1.5}
+.letter h2{text-align:center;text-decoration:underline;margin:18px 0 4px;font-size:18px}
+.letter .kop{text-align:center;border-bottom:3px double #222;padding-bottom:12px}
+.letter table{width:100%;border-collapse:collapse;margin:8px 0}.letter td{padding:5px 8px;border:1px solid #cfd8dc;font-size:13px;vertical-align:top}
+.letter td.k{width:34%;background:#f4f7f8;font-weight:700}
+.letter .disc{font-size:11.5px;border:1px solid #cfd8dc;background:#f8fafb;padding:10px;margin-top:14px}
+.legend{font-size:12px;color:var(--mut)}
+.demobox{background:#fffbea;border:1px dashed #e0b84a;border-radius:12px;padding:12px;font-size:12.5px;margin-top:12px}
+.scr-h{display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+.small{font-size:12px;color:var(--mut)}
+.hide{display:none!important}
+@media(max-width:1000px){.g3,.g4,.g2,.g21,.g12{grid-template-columns:1fr}.side{display:none}.page{padding:16px}}
+@media print{body{background:#fff}.side,.top,.noprint,.toast{display:none!important}.main,.page{padding:0;margin:0}.letter{box-shadow:none;border:0;padding:0;max-width:none}.shell{display:block}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="portal"></div>
+<script>
+'use strict';
+/* ================= Util ================= */
+const $=(s,r)=>(r||document).querySelector(s);
+const $$=(s,r)=>Array.from((r||document).querySelectorAll(s));
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const H=3600e3, D=24*H;
+function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function rng(seed){let a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let UID=1000;const uid=p=>p+(++UID).toString(36);
+
+/* ================= Konstanta domain ================= */
+const KELAS={NORMAL:'Normal',KATARAK:'Katarak',DR:'Diabetic Retinopathy',GLAUKOMA:'Glaukoma'};
+const KELAS_KEYS=['NORMAL','KATARAK','DR','GLAUKOMA'];
+const KELUHAN=[
+ ['kabur_bertahap','Pandangan kabur bertahap','Penurunan visus perlahan dalam hitungan minggu hingga bulan',0],
+ ['turun_mendadak','Penurunan penglihatan mendadak','Gelap total atau hilang visus tiba-tiba dalam kurun 1–24 jam',1],
+ ['nyeri_mata','Nyeri pada bola mata','Rasa berdenyut, tekanan, atau sakit kepala sesisi',0],
+ ['mata_merah','Mata merah berulang','Injeksi konjungtiva/siliar tanpa sekret purulen',0],
+ ['kilatan_tirai','Kilatan cahaya atau bayangan seperti tirai','Fotopsia (kilatan petir) dan skotoma perifer progresif',1],
+ ['floaters','Bintik melayang (floaters)','Bintik abu-abu atau serat laba-laba yang bergerak mengikuti arah lirikan',0],
+ ['tidak_ada','Tidak ada keluhan mata','Skrining preventif rutin (akan membatalkan keluhan lain di atas)',0]];
+const KEL_LABEL=Object.fromEntries(KELUHAN.map(k=>[k[0],k[1]]));
+const REK={pantau_rutin:'Pantau Rutin di Faskes',rujuk_terjadwal:'Rujuk Terjadwal',rujuk_segera:'Rujuk Segera / CITO'};
+const REK_DEF={rendah:'pantau_rutin',sedang:'rujuk_terjadwal',darurat:'rujuk_segera'};
+const LVL={rendah:'Rendah',sedang:'Sedang',darurat:'Darurat'};
+const LVL_RANK={darurat:0,sedang:1,rendah:2};
+const STATUS={draft:'Draft',menunggu_dokter:'Menunggu Dokter',selesai:'Selesai'};
+const ROLE={admin:'Admin Faskes',petugas:'Petugas',dokter:'Dokter'};
+const TZ={'Asia/Jakarta':'WIB','Asia/Makassar':'WITA','Asia/Jayapura':'WIT'};
+const AKSI={LOGIN_BERHASIL:'Masuk Sistem',LOGIN_GAGAL:'Percobaan Masuk',SETUP_AWAL:'Setup Awal Faskes',UBAH_PASSWORD:'Ubah Kata Sandi',UBAH_PROFIL:'Ubah Profil',
+ SCREENING_DIBUAT:'Pendaftaran Baru',FOTO_DIUNGGAH:'Unggah Foto Fundus',ANALISIS_SELESAI:'Proses Inferensi AI',ANALISIS_GAGAL:'Inferensi Gagal',ANALISIS_DIBATALKAN:'Analisis Dibatalkan',
+ VERIFIKASI_DOKTER:'Verifikasi Dokter',CETAK_PDF:'Cetak Surat Rujukan',EKSPOR_CSV:'Ekspor CSV',KELOLA_AKUN:'Kelola Akun Pengguna',UBAH_PENGATURAN:'Ubah Pengaturan Faskes'};
+const KLINIS=['SCREENING_DIBUAT','FOTO_DIUNGGAH','ANALISIS_SELESAI','VERIFIKASI_DOKTER','CETAK_PDF'];
+
+/* ================= Gambar fundus sintetis ================= */
+function fundusImg(seed,size){
+  size=size||420;const r=rng(seed);const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d');
+  x.fillStyle='#050505';x.fillRect(0,0,size,size);
+  const g=x.createRadialGradient(size/2,size/2,size*.05,size/2,size/2,size*.48);
+  g.addColorStop(0,'#f4a259');g.addColorStop(.6,'#d9622b');g.addColorStop(1,'#6e1a10');
+  x.fillStyle=g;x.beginPath();x.arc(size/2,size/2,size*.47,0,7);x.fill();
+  const dx=size*(r()<.5?.36:.64),dy=size*(.42+r()*.16);
+  const og=x.createRadialGradient(dx,dy,2,dx,dy,size*.09);og.addColorStop(0,'#fff7cf');og.addColorStop(1,'#e8c764');
+  x.fillStyle=og;x.beginPath();x.arc(dx,dy,size*.075,0,7);x.fill();
+  x.strokeStyle='rgba(120,20,10,.75)';x.lineCap='round';
+  for(let i=0;i<14;i++){x.lineWidth=1+r()*3;x.beginPath();x.moveTo(dx,dy);let px=dx,py=dy,a=r()*6.28;
+    for(let k=0;k<6;k++){a+=(r()-.5)*.9;px+=Math.cos(a)*size*.09;py+=Math.sin(a)*size*.09;x.lineTo(px,py)}x.stroke()}
+  x.fillStyle='rgba(90,10,5,.35)';x.beginPath();x.arc(size/2+(dx<size/2?size*.12:-size*.12),size/2,size*.04,0,7);x.fill();
+  return c.toDataURL('image/jpeg',.8);
+}
+
+/* ================= AI palsu + triase ================= */
+function fakeAI(seedStr,opt){
+  opt=opt||{};const r=rng(hashStr(seedStr));let kelas,conf;
+  if(opt.kelas&&opt.kelas!=='auto'){
+    if(opt.kelas==='RENDAH'){kelas=KELAS_KEYS[1+Math.floor(r()*3)];conf=.36+r()*.1}
+    else{kelas=opt.kelas;conf=opt.conf||(.82+r()*.15)}
+  }else{
+    const v=r();kelas=v<.4?'NORMAL':v<.55?'KATARAK':v<.8?'DR':'GLAUKOMA';
+    conf=r()<.12?.36+r()*.12:.6+r()*.38;
+  }
+  conf=Math.round(conf*1000)/1000;
+  const rest=KELAS_KEYS.filter(k=>k!==kelas);const w=rest.map(()=>.2+r());const sw=w.reduce((a,b)=>a+b,0);
+  const prob={};let acc=0;rest.forEach((k,i)=>{prob[k]=Math.round((1-conf)*w[i]/sw*1000)/1000;acc+=prob[k]});
+  prob[kelas]=conf;
+  const tot=Object.values(prob).reduce((a,b)=>a+b,0);prob[rest[0]]=Math.round((prob[rest[0]]+(1-tot))*1000)/1000;
+  return {kelas,conf,prob,hx:25+Math.round(r()*50),hy:25+Math.round(r()*50),latency:Math.round(650+r()*900),model:'MobileNetV2 v1.0.0'};
+}
+function triage(s,ambang){
+  const reasons=[];let level='rendah';
+  const up=(l)=>{if(LVL_RANK[l]<LVL_RANK[level])level=l};
+  const k=s.keluhan||[];
+  if(k.includes('turun_mendadak')||k.includes('kilatan_tirai')||(k.includes('nyeri_mata')&&k.includes('mata_merah'))){
+    up('darurat');reasons.push({id:'T-1',t:'Keluhan akut terdeteksi ('+k.filter(x=>['turun_mendadak','kilatan_tirai','nyeri_mata','mata_merah'].includes(x)).map(x=>KEL_LABEL[x].toLowerCase()).join(', ')+') — dinilai tanpa memandang hasil AI.'})}
+  Object.keys(s.results||{}).forEach(side=>{
+    const rs=s.results[side];const nm='Mata '+(side==='OD'?'kanan (OD)':'kiri (OS)');
+    if(rs.conf<ambang){up('sedang');reasons.push({id:'T-4',t:nm+': confidence '+(rs.conf*100).toFixed(1)+'% di bawah ambang '+(ambang*100).toFixed(0)+'% — hasil tidak pasti, tinjauan manual.'})}
+    else if(rs.kelas!=='NORMAL'){up('sedang');reasons.push({id:'T-2',t:nm+': AI memprediksi '+KELAS[rs.kelas]+' ('+(rs.conf*100).toFixed(1)+'%) — perlu pemeriksaan dokter mata.'})}
+    else if(k.includes('kabur_bertahap')||k.includes('floaters')){up('sedang');reasons.push({id:'T-3',t:nm+': AI Normal tetapi ada keluhan pandangan kabur bertahap/bintik melayang.'})}
+    else reasons.push({id:'T-5',t:nm+': AI Normal ('+(rs.conf*100).toFixed(1)+'%) dan tanpa keluhan lain.'});
+  });
+  return {level,reasons};
+}
+const ageOf=y=>new Date().getFullYear()-y;
+
+/* ================= State (di memori; hilang saat refresh) ================= */
+let S;
+function seedState(){
+  const now=Date.now();
+  const st={faskes:{nama:'Puskesmas Gondokusuman',jenis:'puskesmas',alamat:'Jl. Prof. Herman Yohanes No. 54, Gondokusuman, Kota Yogyakarta',
+      rs:['RS Mata Dr. Yap, Yogyakarta','RSUP Dr. Sardjito, Yogyakarta','RSUP Dr. Kariadi, Semarang','RSUD dr. Soewondo, Kendal'],ambang:.5,tz:'Asia/Jakarta'},
+    users:[
+      {id:'u1',nama:'Ahmad Fauzi, S.Kom',email:'ahmad.fauzi@faskes.go.id',pass:'Demo1234',role:'admin',status:'aktif',str:''},
+      {id:'u2',nama:'dr. Alodia Naya, Sp.M',email:'dr.alodia@faskes.go.id',pass:'Demo1234',role:'dokter',status:'aktif',str:'31.2.1.100.2.19.123456'},
+      {id:'u3',nama:'dr. Budi Santoso, Sp.M',email:'budi.santoso@faskes.go.id',pass:'Demo1234',role:'dokter',status:'aktif',str:''},
+      {id:'u4',nama:'Sarah Oktavia, A.Md.Kes',email:'sarah.petugas@faskes.go.id',pass:'Demo1234',role:'petugas',status:'aktif',str:''}],
+    patients:{},screenings:[],logs:[],session:null,setupDone:true,attempts:{}};
+  const mk=(kode,ago,by,status,pat,eyes,anam,rev)=>{
+    const s={id:uid('s'),kode,created:now-ago*H,by,status,tahun:pat[0],jk:pat[1],dm:anam.dm||'tidak',lama:anam.lama||null,gula:anam.gula||null,jg:anam.jg||null,keluhan:anam.k||['tidak_ada'],catatan:anam.c||'',images:{},results:{}};
+    st.patients[kode]={kode,tahun:pat[0],jk:pat[1]};
+    Object.keys(eyes).forEach((side,i)=>{const e=eyes[side];s.images[side]={src:fundusImg(hashStr(kode+side)),name:side+'_'+kode+'.jpg',w:2048,h:1536,size:2.4e6};
+      s.results[side]=fakeAI(kode+side,{kelas:e[0],conf:e[1]});});
+    if(Object.keys(s.results).length){const t=triage(s,st.faskes.ambang);s.triase=t;}
+    if(rev){s.review={keputusan:rev[0],final:rev[1],rek:rev[2],rs:rev[3]||'',catatan:rev[4]||'',by:'u2',at:now-(ago-.2)*H}}
+    st.screenings.push(s);return s;};
+  mk('PT-2026-0045',.4,'u4','draft',[1975,'P'],{},{dm:'ya',lama:4,k:['kabur_bertahap']});
+  mk('PT-2026-0044',.9,'u4','menunggu_dokter',[1990,'L'],{OD:['NORMAL',.96]},{k:['turun_mendadak'],c:'Pasien mengeluh pandangan mendadak gelap sejak pagi.'});
+  mk('PT-2026-0043',1.6,'u4','menunggu_dokter',[1968,'L'],{OS:['DR',.912]},{dm:'ya',lama:8,gula:185,jg:'GDS',k:['kabur_bertahap','floaters'],c:'Pasien mengeluh silau di malam hari.'});
+  mk('PT-2026-0042',2.1,'u4','menunggu_dokter',[1962,'L'],{OD:['GLAUKOMA',.88]},{dm:'ya',lama:8,gula:185,jg:'GDS',k:['kabur_bertahap','floaters'],c:'Pandangan sisi luar makin menyempit dalam 2 minggu terakhir.'});
+  mk('PT-2026-0041',5,'u4','menunggu_dokter',[1985,'P'],{OD:['RENDAH',0]},{k:['floaters']});
+  mk('PT-2026-0040',26,'u4','selesai',[1957,'P'],{OD:['KATARAK',.94]},{k:['kabur_bertahap']},['setuju','sedang','rujuk_terjadwal','RSUP Dr. Sardjito, Yogyakarta','Evaluasi katarak senilis.']);
+  mk('PT-2026-0039',3.5,'u4','selesai',[1990,'P'],{OS:['NORMAL',.98]},{},['setuju','rendah','pantau_rutin','','Kontrol tahunan.']);
+  mk('PT-2026-0038',4.5,'u4','selesai',[1971,'L'],{OD:['NORMAL',.98]},{dm:'ya',lama:3,gula:130,jg:'GDP',k:['tidak_ada']},['setuju','rendah','pantau_rutin','','Skrining ulang 12 bulan.']);
+  mk('PT-2026-0037',30,'u2','selesai',[1980,'L'],{OD:['DR',.87],OS:['DR',.9]},{dm:'ya',lama:12,gula:240,jg:'GDS',k:['kabur_bertahap']},['setuju','sedang','rujuk_terjadwal','RS Mata Dr. Yap, Yogyakarta','DM tidak terkontrol, evaluasi retinopati.']);
+  mk('PT-2026-0036',48,'u4','selesai',[1992,'P'],{OS:['NORMAL',.95]},{},['setuju','rendah','pantau_rutin']);
+  mk('PT-2026-0035',52,'u4','selesai',[1950,'L'],{OD:['GLAUKOMA',.91]},{k:['nyeri_mata','mata_merah']},['setuju','darurat','rujuk_segera','RS Mata Dr. Yap, Yogyakarta','Curiga glaukoma akut.']);
+  mk('PT-2026-0034',55,'u4','selesai',[1988,'L'],{OD:['NORMAL',.93]},{},['setuju','rendah','pantau_rutin']);
+  mk('PT-2026-0033',72,'u4','selesai',[1965,'P'],{OS:['KATARAK',.89]},{k:['kabur_bertahap']},['ubah','rendah','pantau_rutin','','Katarak awal, pantau dahulu. Level diturunkan karena visus masih baik.']);
+  mk('PT-2026-0032',74,'u4','selesai',[1978,'L'],{OD:['NORMAL',.97]},{},['setuju','rendah','pantau_rutin']);
+  const L=(ago,u,a,t,h,ip)=>st.logs.push({id:uid('l'),at:now-ago*H,user:u,aksi:a,target:t,hasil:h||'berhasil',ip:ip||'192.168.1.'+(10+Math.floor(Math.random()*40))});
+  L(.1,'u4','SCREENING_DIBUAT','Pasien: PT-2026-0045');L(.8,'u4','ANALISIS_SELESAI','Pasien: PT-2026-0044');L(1.5,'u4','ANALISIS_SELESAI','Pasien: PT-2026-0043');
+  L(2,'u4','FOTO_DIUNGGAH','Pasien: PT-2026-0042');L(2.2,'u4','SCREENING_DIBUAT','Pasien: PT-2026-0042');L(3,'u1','UBAH_PENGATURAN','Faskes Config');
+  L(4,'u2','LOGIN_BERHASIL','User dr.alodia');L(4.4,null,'LOGIN_GAGAL','Email salah','gagal');L(26,'u2','VERIFIKASI_DOKTER','Pasien: PT-2026-0040');
+  L(27,'u2','VERIFIKASI_DOKTER','Pasien: PT-2026-0039');L(30,'u2','CETAK_PDF','Pasien: PT-2026-0037');L(50,'u1','KELOLA_AKUN','User sarah.petugas');
+  st.logs.sort((a,b)=>b.at-a.at);return st;
+}
+function addLog(aksi,target,hasil,u){S.logs.unshift({id:uid('l'),at:Date.now(),user:u===undefined?(S.session?S.session.userId:null):u,aksi,target:target||'',hasil:hasil||'berhasil',ip:'192.168.1.23'})}
+const me=()=>S.session?S.users.find(u=>u.id===S.session.userId):null;
+const userById=id=>S.users.find(u=>u.id===id);
+const fmtT=(ts,opt)=>new Date(ts).toLocaleString('id-ID',Object.assign({timeZone:S.faskes.tz,hour:'2-digit',minute:'2-digit',hourCycle:'h23'},opt||{})).replace(/\./g,':');
+const fmtD=ts=>new Date(ts).toLocaleDateString('id-ID',{timeZone:S.faskes.tz,day:'numeric',month:'short',year:'numeric'});
+const fmtDT=ts=>fmtD(ts)+', '+fmtT(ts)+' '+(TZ[S.faskes.tz]||'');
+const dayKey=ts=>new Date(ts).toLocaleDateString('en-CA',{timeZone:S.faskes.tz});
+const topRes=s=>{const ks=Object.keys(s.results||{});if(!ks.length)return null;return ks.map(k=>({side:k,r:s.results[k]})).sort((a,b)=>b.r.conf-a.r.conf)[0]};
+const sideLabel=s=>{const k=Object.keys(s.images||{});return k.length===2?'Kedua (OD/OS)':k.length===1?(k[0]==='OD'?'Kanan (OD)':'Kiri (OS)'):'—'};
+const lvlBadge=l=>l?'<span class="badge '+({darurat:'b-r',sedang:'b-s',rendah:'b-l'}[l])+'">'+(l==='darurat'?'⚠ ':'')+LVL[l].toUpperCase()+'</span>':'<span class="small">—</span>';
+const stBadge=s=>'<span class="badge '+({draft:'b-gy',menunggu_dokter:'b-ye',selesai:'b-gr'}[s])+'">'+(s==='selesai'?'✓ ':'')+STATUS[s]+'</span>';
+function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3200)}
+
+/* ================= UI state ================= */
+const ui={loginTab:'masuk',loginErr:'',f:{q:'',lvl:'',st:'',rng:'all'},qPage:1,eye:'OD',hm:false,adminTab:'users',adminQ:'',adminRole:'',lf:{rng:'all',user:'',aksi:'',hasil:''},lPage:1,wiz:null,rv:null,modal:null,anTimer:null};
+const newWiz=()=>({id:null,kode:'',tahun:'',jk:'',dm:'',lama:'',gula:'',jg:'GDS',keluhan:[],catatan:'',images:{},force:'auto',fail:false,errs:{},found:null});
+
+/* ================= Komponen umum ================= */
+function navItems(){const u=me();if(u.role==='admin')return[['#/admin','Administrasi Faskes','🏢'],['#/logs','Log Aktivitas','📜'],['#/profile','Profil Saya','👤']];
+  const a=[['#/queue','Antrian & Riwayat','📋']];if(u.role==='dokter')a.push(['#/verif','Verifikasi Dokter','✔']);a.push(['#/letters','Surat Rujukan','📄'],['#/profile','Profil Saya','👤']);return a}
+function shell(active,crumb,html){
+  const u=me();const nav=navItems().map(n=>'<a class="'+(n[0]===active?'on':'')+'" onclick="App.go(\''+n[0]+'\')"><i>'+n[2]+'</i>'+n[1]+'</a>').join('');
+  const ini=u.nama.replace(/^dr\.\s*/i,'').split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
+  return '<div class="shell"><aside class="side"><div class="logo"><div class="ic">◉</div><div><b>IrisVision AI</b><small>CDSS V2.0 OCULAR</small></div></div>'+
+   (u.role!=='admin'?'<button class="btn block" onclick="App.newScreening()">＋ Screening Baru</button>':'')+
+   '<div class="nav-label">'+(u.role==='admin'?'MANAJEMEN & SISTEM':'KLINIS & LAYANAN')+'</div><nav class="nav">'+nav+'</nav>'+
+   '<div class="mfoot">MODEL AI <span>Siap Kerja</span><b>MobileNetV2 v1.0.0</b></div></aside>'+
+   '<div class="main"><div class="top"><span class="fk">⊞ '+esc(S.faskes.nama)+'</span><span class="crumb">› '+esc(crumb)+'</span>'+
+   '<div class="usr"><div><b>'+esc(u.nama)+'</b><span class="chip">'+ROLE[u.role]+'</span></div><div class="av">'+esc(ini)+'</div><button class="btn red sm" onclick="App.logout()">Keluar</button></div></div>'+
+   '<div class="page">'+html+'</div></div></div>';
+}
+const DISCLAIMER='<div class="alert a-warn"><div>⚖</div><div><b>Pemberitahuan Regulasi Klinis (CDSS v2.0):</b> Alat ini memberikan bantuan inferensi machine learning, bukan diagnosis medis final. Tanggung jawab keputusan klinis sepenuhnya berada pada dokter pemeriksa. Hasil Normal tidak menyingkirkan penyakit mata; lakukan pemeriksaan sesuai gejala.</div></div>';
+function pager(total,page,per,fn){const n=Math.max(1,Math.ceil(total/per));let b='';
+  const pages=[];for(let i=1;i<=n;i++)if(i===1||i===n||Math.abs(i-page)<=1)pages.push(i);
+  let prev=0;pages.forEach(p=>{if(prev&&p-prev>1)b+='<span style="margin-left:6px">…</span>';b+='<button class="'+(p===page?'on':'')+'" onclick="'+fn+'('+p+')">'+p+'</button>';prev=p});
+  const from=total?(page-1)*per+1:0,to=Math.min(total,page*per);
+  return '<div class="pager"><span>Menampilkan <b>'+from+'–'+to+'</b> dari <b>'+total+'</b> ('+per+' baris per halaman, halaman '+page+' dari '+n+')</span><span class="pg"><button onclick="'+fn+'('+Math.max(1,page-1)+')">‹</button>'+b+'<button onclick="'+fn+'('+Math.min(n,page+1)+')">›</button></span></div>'}
+
+/* ================= Login ================= */
+function viewLogin(){
+  const t=ui.loginTab;const none=!S.users.length;
+  let form='';
+  if(t==='masuk'){
+    form=(ui.loginErr?'<div class="alert a-err"><div>⚠</div><div>'+ui.loginErr+'</div></div>':'')+
+     (none?'<div class="alert a-info"><div>ℹ</div><div>Belum ada akun. Buka tab <b>Setup Awal Faskes Baru</b> untuk membuat Admin Faskes pertama.</div></div>':'')+
+     '<label class="l">Email Faskes Terdaftar <span class="req">*</span></label><input class="inp" id="lg_email" type="email" placeholder="nama@faskes.go.id" autocomplete="off">'+
+     '<label class="l">Kata Sandi <span class="req">*</span></label><input class="inp" id="lg_pass" type="password" placeholder="Masukkan kata sandi" onkeydown="if(event.key===\'Enter\')App.login()">'+
+     '<div style="margin-top:18px"><button class="btn block" onclick="App.login()">Masuk →</button></div>'+
+     '<p style="text-align:center;margin:16px 0 0;font-size:12.5px"><a>Lupa kata sandi?</a><br><span class="small">Hubungi <b>Admin Faskes Anda</b> untuk reset kata sandi akun.</span></p>'+
+     '<div class="demo"><b>Akun demo</b> (kata sandi semua: <code>Demo1234</code>)<br>'+
+       '<a onclick="App.fill(\'dr.alodia@faskes.go.id\')">Dokter</a> · <code>dr.alodia@faskes.go.id</code><br>'+
+       '<a onclick="App.fill(\'sarah.petugas@faskes.go.id\')">Petugas</a> · <code>sarah.petugas@faskes.go.id</code><br>'+
+       '<a onclick="App.fill(\'ahmad.fauzi@faskes.go.id\')">Admin Faskes</a> · <code>ahmad.fauzi@faskes.go.id</code></div>';
+  }else if(S.setupDone){
+    form='<div class="alert a-info"><div>🔒</div><div><b>Setup awal sudah selesai.</b> Halaman setup ditutup setelah akun Admin Faskes pertama dibuat (FR-AUTH-01).</div></div>'+
+     '<div class="demo">Untuk mencoba alur setup: <a onclick="App.simInstall()">simulasikan instalasi baru (hapus semua data demo)</a>.</div>';
+  }else{
+    form='<div class="alert a-ok"><div>🛠</div><div>Instalasi baru terdeteksi. Isi data Faskes dan akun Admin pertama.</div></div>'+
+     '<label class="l">Nama Faskes <span class="req">*</span></label><input class="inp" id="su_nama" placeholder="mis. Klinik Sehat Sentosa">'+
+     '<label class="l">Jenis Faskes <span class="req">*</span></label><select class="inp" id="su_jenis"><option value="puskesmas">Puskesmas</option><option value="klinik">Klinik</option><option value="rumah_sakit">Rumah Sakit</option></select>'+
+     '<label class="l">Alamat (opsional)</label><input class="inp" id="su_alamat">'+
+     '<label class="l">Nama Admin <span class="req">*</span></label><input class="inp" id="su_admin">'+
+     '<label class="l">Email Admin <span class="req">*</span></label><input class="inp" id="su_email" type="email">'+
+     '<div class="grid g2"><div><label class="l">Kata Sandi <span class="req">*</span></label><input class="inp" id="su_p1" type="password"></div><div><label class="l">Konfirmasi <span class="req">*</span></label><input class="inp" id="su_p2" type="password"></div></div>'+
+     (ui.loginErr?'<div class="errt">'+ui.loginErr+'</div>':'')+
+     '<div style="margin-top:16px"><button class="btn block" onclick="App.setup()">Simpan dan Mulai</button></div>';
+  }
+  return '<div class="login"><div><div class="lcard"><div class="big">◉</div><div style="text-align:center"><h2 style="font-size:24px;color:var(--pd)">IrisVision AI <span class="chip">v2.0</span></h2>'+
+   '<div class="small" style="margin-bottom:10px">Sistem Pendukung Keputusan Klinis Penyakit Mata</div><span class="badge b-bl">⊞ '+esc(S.faskes.nama)+'</span></div>'+
+   '<div class="seg tabs" style="margin:18px 0"><button class="'+(t==='masuk'?'on':'')+'" onclick="App.loginTab(\'masuk\')">Masuk Akun</button><button class="'+(t==='setup'?'on':'')+'" onclick="App.loginTab(\'setup\')">Setup Awal Faskes Baru</button></div>'+form+'</div>'+
+   '<p style="text-align:center;margin-top:16px"><span class="badge b-ye">ⓘ Prototipe edukatif — Bukan alat diagnosis klinis mandiri.</span></p></div></div>';
+}
+
+/* ================= Antrian & Riwayat ================= */
+function filteredScreenings(mode){
+  const f=ui.f;const now=Date.now();let list=S.screenings.slice();
+  if(mode==='verif')list=list.filter(s=>s.status==='menunggu_dokter');
+  if(f.q)list=list.filter(s=>s.kode.toLowerCase().includes(f.q.toLowerCase()));
+  if(f.lvl)list=list.filter(s=>s.triase&&s.triase.level===f.lvl);
+  if(f.st&&mode!=='verif')list=list.filter(s=>s.status===f.st);
+  if(f.rng==='today')list=list.filter(s=>dayKey(s.created)===dayKey(now));
+  if(f.rng==='7d')list=list.filter(s=>s.created>=now-7*D);
+  const rank=s=>s.status==='menunggu_dokter'?0:s.status==='draft'?1:2;
+  list.sort((a,b)=>{const ra=rank(a),rb=rank(b);if(ra!==rb)return ra-rb;
+    if(ra===0){const la=LVL_RANK[a.triase.level],lb=LVL_RANK[b.triase.level];if(la!==lb)return la-lb;return a.created-b.created}return b.created-a.created});
+  return list;
+}
+function viewQueue(mode){
+  const u=me();const all=S.screenings;const wait=all.filter(s=>s.status==='menunggu_dokter');
+  const dar=wait.filter(s=>s.triase&&s.triase.level==='darurat').length;const today=dayKey(Date.now());
+  const doneToday=all.filter(s=>s.review&&dayKey(s.review.at)===today).length;
+  const list=filteredScreenings(mode);const per=10;const pages=Math.max(1,Math.ceil(list.length/per));if(ui.qPage>pages)ui.qPage=pages;
+  const rows=list.slice((ui.qPage-1)*per,ui.qPage*per).map(s=>{
+    const tr=topRes(s);const red=s.status==='menunggu_dokter'&&s.triase&&s.triase.level==='darurat';
+    const cr=userById(s.by);
+    return '<tr class="'+(red?'rowred':'')+'"><td>'+(red?'<b style="color:var(--red)">✱ </b>':'')+fmtT(s.created)+'<div class="small">'+fmtD(s.created)+'</div></td><td><span class="mono"><b>'+esc(s.kode)+'</b></span></td>'+
+     '<td><span class="tag">'+sideLabel(s)+'</span></td><td>'+(tr?'<b>'+KELAS[tr.r.kelas]+'</b><div class="small mono">Conf: '+(tr.r.conf*100).toFixed(1)+'%</div>':'<span class="small">Belum dianalisis</span>')+'</td>'+
+     '<td>'+lvlBadge(s.triase&&s.triase.level)+'</td><td>'+stBadge(s.status)+'</td><td>'+esc(cr?cr.nama.split(',')[0]:'-')+'</td>'+
+     '<td style="text-align:right"><button class="btn sm '+(s.status==='menunggu_dokter'&&u.role==='dokter'?'':'soft')+'" onclick="App.open(\''+s.id+'\')">'+(s.status==='draft'?'Lanjutkan':'Buka')+' ›</button></td></tr>';}).join('');
+  const f=ui.f;
+  const title=mode==='verif'?'Verifikasi Dokter':'Antrian & Riwayat Screening';
+  return shell(mode==='verif'?'#/verif':'#/queue',title,
+   '<div class="eyebrow">Pusat Layanan Oftalmologi • Triage Real-time</div><h1>'+title+'</h1><p class="sub">'+(mode==='verif'?'Screening yang menunggu verifikasi dokter, diurutkan dari tingkat risiko tertinggi.':'Monitoring antrian screening retina dan riwayat. Kasus darurat selalu tampil paling atas.')+'</p>'+
+   '<div class="grid g3" style="margin-bottom:18px"><div class="stat"><div class="l">Perlu tindakan klinis</div><div class="n">'+wait.length+' <small>Pasien</small></div><div class="small" style="margin-top:6px">Menunggu verifikasi dokter</div></div>'+
+   '<div class="stat red"><div class="l" style="color:var(--red)">⚠ Segera tangani / rujuk</div><div class="n">'+dar+' <small>Pasien</small></div><div class="small" style="margin-top:6px;color:var(--red)">Darurat menunggu</div></div>'+
+   '<div class="stat"><div class="l">Sesi hari ini</div><div class="n">'+doneToday+' <small>Pasien</small></div><div class="small" style="margin-top:6px">Selesai diverifikasi hari ini</div></div></div>'+
+   '<div class="card"><div class="grid" style="grid-template-columns:1.4fr 1fr 1fr 1fr auto;align-items:end;gap:12px">'+
+   '<div><label class="l" style="margin-top:0">Pencarian pasien</label><input class="inp" id="fq" placeholder="Cari kode pasien (cth: PT-2026-0042)" value="'+esc(f.q)+'" onkeydown="if(event.key===\'Enter\')App.applyFilter()"></div>'+
+   '<div><label class="l" style="margin-top:0">Level risiko</label><select class="inp" id="flvl"><option value="">Semua risiko</option>'+Object.keys(LVL).map(k=>'<option value="'+k+'"'+(f.lvl===k?' selected':'')+'>'+LVL[k]+'</option>').join('')+'</select></div>'+
+   '<div><label class="l" style="margin-top:0">Status</label><select class="inp" id="fst"'+(mode==='verif'?' disabled':'')+'><option value="">Semua status</option>'+Object.keys(STATUS).map(k=>'<option value="'+k+'"'+(f.st===k?' selected':'')+'>'+STATUS[k]+'</option>').join('')+'</select></div>'+
+   '<div><label class="l" style="margin-top:0">Rentang tanggal</label><select class="inp" id="frng"><option value="all"'+(f.rng==='all'?' selected':'')+'>Semua tanggal</option><option value="today"'+(f.rng==='today'?' selected':'')+'>Hari ini</option><option value="7d"'+(f.rng==='7d'?' selected':'')+'>7 hari terakhir</option></select></div>'+
+   '<div style="display:flex;gap:8px"><button class="btn" onclick="App.applyFilter()">Terapkan</button>'+(u.role==='dokter'?'<button class="btn sec" title="Ekspor CSV (khusus Dokter)" onclick="App.exportCsv(\''+mode+'\')">⬇ CSV</button>':'')+'</div></div></div>'+
+   '<div class="card" style="padding:0;overflow:auto"><table class="t"><thead><tr><th>Waktu ('+(TZ[S.faskes.tz]||'')+')</th><th>Kode Pasien</th><th>Sisi Mata</th><th>Hasil Prediksi AI</th><th>Level Risiko</th><th>Status</th><th>Pembuat</th><th></th></tr></thead><tbody>'+
+   (rows||'<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--mut)"><b>Belum ada screening</b><br>Tidak ada data yang cocok. Mulai dengan tombol “＋ Screening Baru”.</td></tr>')+'</tbody></table>'+pager(list.length,ui.qPage,per,'App.qPage')+'</div>');
+}
+function viewLetters(){
+  const list=S.screenings.filter(s=>s.review).sort((a,b)=>b.review.at-a.review.at);
+  const rows=list.map(s=>{const tr=topRes(s);return '<tr><td>'+fmtDT(s.review.at)+'</td><td class="mono"><b>'+esc(s.kode)+'</b></td><td>'+(tr?KELAS[tr.r.kelas]:'-')+'</td><td>'+lvlBadge(s.review.final)+'</td><td>'+REK[s.review.rek]+'</td><td style="text-align:right"><button class="btn sm" onclick="App.go(\'#/letter/'+s.id+'\')">Buka Surat ›</button></td></tr>'}).join('');
+  return shell('#/letters','Surat Rujukan','<div class="eyebrow">Rekam medis digital • Modul e-rujukan</div><h1>Surat Rujukan</h1><p class="sub">Surat rujukan hanya tersedia untuk screening yang sudah diverifikasi dokter.</p>'+
+   '<div class="card" style="padding:0;overflow:auto"><table class="t"><thead><tr><th>Diverifikasi</th><th>Kode Pasien</th><th>Hasil AI</th><th>Level Final</th><th>Rekomendasi</th><th></th></tr></thead><tbody>'+(rows||'<tr><td colspan="6" style="text-align:center;padding:36px;color:var(--mut)">Belum ada screening yang diverifikasi.</td></tr>')+'</tbody></table></div>');
+}
+
+/* ================= Wizard langkah 1 ================= */
+function stepper(n){const st=(i,t,s)=>'<div class="step '+(n===i?'on':'')+'"><div class="n">'+i+'</div><div><small>'+(n===i?'LANGKAH '+i+' AKTIF':'LANGKAH '+i)+'</small><b>'+t+'</b></div></div>';
+  return '<div class="steps">'+st(1,'Pasien & Anamnesis')+'<div class="ln"></div>'+st(2,'Foto Fundus & Analisis')+'<div class="ln"></div>'+st(3,'Ringkasan & Verifikasi')+'</div>'}
+function viewStep1(){
+  const w=ui.wiz,e=w.errs;const cls=k=>e[k]?' err':'';const er=k=>e[k]?'<div class="errt">'+e[k]+'</div>':'';
+  const kel=KELUHAN.map(k=>{const on=w.keluhan.includes(k[0]);return '<label class="kel'+(k[3]?' danger':'')+(on?' on':'')+'"><input type="checkbox" '+(on?'checked':'')+' onchange="App.toggleK(\''+k[0]+'\')"><div style="flex:1"><b>'+k[1]+(k[3]?' <span class="badge b-r" style="margin-left:6px">⚠ RISIKO TINGGI / DARURAT</span>':'')+'</b><small>'+k[2]+'</small></div></label>'}).join('');
+  const found=w.found?'<div class="alert a-info" style="margin-top:12px"><div>🕘</div><div><b>Riwayat terdeteksi: '+esc(w.found.kode)+'</b><br>Screening terakhir '+fmtD(w.found.last.created)+' — level '+(w.found.last.triase?LVL[w.found.last.triase.level]:'belum dianalisis')+'. <span class="badge b-gr">PASIEN LAMA</span></div></div>':(w.found===false?'<div class="alert a-ok" style="margin-top:12px"><div>＋</div><div>Kode belum terdaftar — <b>pasien baru</b> akan dibuat saat screening disimpan.</div></div>':'');
+  return shell('#/queue','Screening Baru',stepper(1)+
+   '<div class="alert a-warn"><div>⚖</div><div><b>PERHATIAN KEAMANAN PRIVASI & DE-IDENTIFIKASI DATA</b> <span class="chip">UU PDP</span><br><b>DILARANG</b> memasukkan nama lengkap, NIK, alamat domisili, atau nomor telepon pasien pada kolom mana pun, termasuk catatan. Gunakan kode registrasi rekam medis anonim Faskes untuk menjamin kerahasiaan medis.</div></div>'+
+   '<div class="grid g21"><div>'+
+   '<div class="card"><div class="eyebrow">Identifikasi rekam medis</div><h2>Data Demografi Pasien</h2>'+
+   '<label class="l">Kode Pasien Anonim <span class="req">*</span> <span class="small" style="float:right;font-weight:400">Maks. 30 karakter</span></label>'+
+   '<div style="display:flex;gap:10px"><input class="inp'+cls('kode')+'" id="w_kode" value="'+esc(w.kode)+'" maxlength="30" placeholder="PT-2026-0046" oninput="App.wset(\'kode\',this.value)"><button class="btn" onclick="App.cariKode()">🔍 Cari Kode</button></div>'+er('kode')+found+
+   '<div class="grid g2"><div><label class="l">Tahun Lahir <span class="req">*</span> <span class="chip" id="s_age" style="float:right">'+(w.tahun?'Usia: '+ageOf(+w.tahun)+' Tahun':'Usia: -')+'</span></label><input class="inp'+cls('tahun')+'" id="w_tahun" type="number" value="'+esc(w.tahun)+'" placeholder="mis. 1968" oninput="App.wset(\'tahun\',this.value)">'+er('tahun')+'</div>'+
+   '<div><label class="l">Jenis Kelamin <span class="req">*</span></label><div class="seg"><button class="'+(w.jk==='L'?'on':'')+'" onclick="App.wsetR(\'jk\',\'L\')">♂ Laki-laki</button><button class="'+(w.jk==='P'?'on':'')+'" onclick="App.wsetR(\'jk\',\'P\')">♀ Perempuan</button></div>'+er('jk')+'</div></div></div>'+
+   '<div class="card"><div class="eyebrow">Faktor risiko metabolik</div><h2>Riwayat Diabetes Melitus (DM) <span class="badge b-r" style="font-size:10px">KRITIS DR AI</span></h2>'+
+   '<label class="l">Apakah pasien memiliki riwayat diabetes melitus? <span class="req">*</span></label><div class="seg">'+[['ya','Ya'],['tidak','Tidak'],['tidak_tahu','Tidak Tahu']].map(o=>'<button class="'+(w.dm===o[0]?'on':'')+'" onclick="App.wsetR(\'dm\',\''+o[0]+'\')">'+o[1]+'</button>').join('')+'</div>'+er('dm')+
+   '<div class="grid g2" style="margin-top:6px"><div><label class="l">Lama menderita DM (tahun)'+(w.dm==='ya'?' <span class="req">*</span>':'')+'</label><input class="inp'+cls('lama')+'" id="w_lama" type="number" min="0" max="80" '+(w.dm==='ya'?'':'disabled')+' value="'+esc(w.lama)+'" oninput="App.wset(\'lama\',this.value)">'+er('lama')+'</div>'+
+   '<div><label class="l">Kadar gula darah terakhir (mg/dL) <span class="small" style="font-weight:400">(opsional)</span></label><div style="display:flex;gap:8px"><input class="inp'+cls('gula')+'" id="w_gula" type="number" value="'+esc(w.gula)+'" oninput="App.wset(\'gula\',this.value)"><div class="seg" style="min-width:130px"><button class="'+(w.jg==='GDS'?'on':'')+'" onclick="App.wsetR(\'jg\',\'GDS\')">GDS</button><button class="'+(w.jg==='GDP'?'on':'')+'" onclick="App.wsetR(\'jg\',\'GDP\')">GDP</button></div></div>'+er('gula')+'</div></div></div>'+
+   '<div class="card"><div class="eyebrow">Anamnesis khusus</div><h2>Keluhan Gejala Penglihatan <span class="small" style="float:right;font-weight:400">Pilih semua yang dirasakan</span></h2>'+er('keluhan')+'<div style="margin-top:10px">'+kel+'</div></div>'+
+   '</div><div>'+
+   '<div class="card"><img src="'+fundusImg(7,360)+'" style="width:100%;border-radius:12px;margin-bottom:10px" alt="ilustrasi sintetis"><h3>Instruksi Petugas Screening</h3><div class="small">Pastikan data kuesioner anamnesis telah diverifikasi bersama pasien sebelum mengambil foto fundus digital pada langkah berikutnya.</div></div>'+
+   '<div class="card"><h3>Catatan Petugas <span class="small" style="float:right;font-weight:400">Opsional</span></h3><textarea class="inp" id="w_cat" rows="5" maxlength="500" placeholder="Tuliskan keluhan penyerta lain (tanpa data pribadi)..." oninput="App.wset(\'catatan\',this.value);document.getElementById(\'cc\').textContent=this.value.length">'+esc(w.catatan)+'</textarea><div class="small" style="text-align:right"><span id="cc">'+w.catatan.length+'</span> / 500 karakter</div></div>'+
+   '<div class="card" style="background:#eef3fb"><div class="eyebrow" style="color:var(--mut)">Ringkasan pra-analisis AI</div><table style="width:100%;font-size:13px;margin-top:6px"><tr><td>Status diabetes</td><td style="text-align:right"><b id="s_dm">'+(w.dm==='ya'?'DM Positif'+(w.lama!==''?' ('+esc(w.lama)+' Thn)':''):w.dm==='tidak'?'Tidak DM':w.dm==='tidak_tahu'?'Tidak diketahui':'-')+'</b></td></tr>'+
+     '<tr><td>Kategori triase anamnesis</td><td style="text-align:right" id="s_cat">'+anamCat(w)+'</td></tr></table></div>'+
+   '<div class="card"><button class="btn block" onclick="App.step1(\'lanjut\')">Lanjut ke Foto Fundus →</button><button class="btn soft block" style="margin-top:8px" onclick="App.step1(\'draft\')">🔖 Simpan Draft</button><button class="btn block" style="background:none;color:var(--ink);margin-top:4px" onclick="App.batal()">Batal</button></div>'+
+   '</div></div>');
+}
+function anamCat(w){const k=w.keluhan;if(k.includes('turun_mendadak')||k.includes('kilatan_tirai')||(k.includes('nyeri_mata')&&k.includes('mata_merah')))return '<span class="badge b-r">PRIORITAS DARURAT</span>';
+  if(k.some(x=>['kabur_bertahap','floaters'].includes(x)))return '<span class="badge b-s">PRIORITAS SEDANG</span>';return '<span class="badge b-gr">PRIORITAS STANDAR</span>'}
+
+/* ================= Wizard langkah 2 ================= */
+function slot(side,name){
+  const im=ui.wiz.images[side];
+  const inner=im?'<div class="fx" style="width:100%"><img src="'+im.src+'" alt=""></div><div style="width:100%;text-align:left;font-size:12.5px"><b>'+esc(im.name)+'</b><div class="small">'+(im.size/1e6).toFixed(2)+' MB • '+im.w+'×'+im.h+' px</div>'+((Math.min(im.w,im.h)<512&&!im.synthetic)?'<div class="alert a-warn" style="margin:8px 0 0;padding:8px 10px;font-size:12px">⚠ Sisi terpendek &lt; 512 px: kualitas hasil dapat menurun.</div>':'')+'</div>'+
+     '<div style="display:flex;gap:8px"><label class="btn sec sm" style="cursor:pointer">Ganti<input type="file" accept="image/jpeg,image/png" class="hide" onchange="App.pick(\''+side+'\',this.files[0])"></label><button class="btn red sm" onclick="App.rmImg(\''+side+'\')">Hapus</button></div>'
+   :'<div style="font-size:38px">📷</div><b>Tarik & lepas foto di sini</b><div class="small">JPEG/PNG, maks. 10 MB</div><label class="btn soft" style="cursor:pointer">Pilih Berkas<input type="file" accept="image/jpeg,image/png" class="hide" onchange="App.pick(\''+side+'\',this.files[0])"></label><button class="btn sec sm" onclick="App.sample(\''+side+'\')">Gunakan foto contoh (sintetis)</button>';
+  return '<div class="card"><div class="eyebrow">Foto fundus</div><h2>'+name+' ('+side+')</h2><div class="drop" ondragover="event.preventDefault();this.classList.add(\'over\')" ondragleave="this.classList.remove(\'over\')" ondrop="event.preventDefault();App.pick(\''+side+'\',event.dataTransfer.files[0])">'+inner+'</div></div>'}
+function viewStep2(){
+  const w=ui.wiz;const n=Object.keys(w.images).length;
+  const ctx='<div class="card" style="display:flex;gap:18px;align-items:center;flex-wrap:wrap"><span class="mono" style="font-size:17px;color:var(--p)"><b>'+esc(w.kode)+'</b></span><span>'+ageOf(+w.tahun)+' th • '+(w.jk==='L'?'Laki-laki':'Perempuan')+'</span><span class="small">DM: <b>'+(w.dm==='ya'?'Ya, '+esc(w.lama)+' th':w.dm==='tidak'?'Tidak':'Tidak tahu')+'</b></span><span class="small">Keluhan: <b>'+(w.keluhan.map(k=>KEL_LABEL[k]).join(', ')||'-')+'</b></span></div>';
+  return shell('#/queue','Screening Baru',stepper(2)+ctx+
+   '<div class="grid g2">'+slot('OD','Mata Kanan')+slot('OS','Mata Kiri')+'</div>'+
+   '<div class="alert a-info"><div>ℹ</div><div>Format <b>JPEG/PNG</b>, maksimal <b>10 MB</b> per berkas. Minimal 1 foto (satu OD dan/atau satu OS). Metadata EXIF akan dihapus saat disimpan.</div></div>'+
+   '<div class="demobox"><b>🧪 Panel Demo (hanya prototipe)</b> — hasil AI pada prototipe ini disimulasikan.<br><div style="display:flex;gap:14px;align-items:center;margin-top:8px;flex-wrap:wrap"><label>Paksa hasil AI: <select class="inp" style="width:auto;display:inline-block;padding:6px 8px" onchange="ui.wiz.force=this.value"><option value="auto"'+(w.force==='auto'?' selected':'')+'>Otomatis (acak berdasar berkas)</option><option value="NORMAL"'+(w.force==='NORMAL'?' selected':'')+'>Normal</option><option value="KATARAK"'+(w.force==='KATARAK'?' selected':'')+'>Katarak</option><option value="DR"'+(w.force==='DR'?' selected':'')+'>Diabetic Retinopathy</option><option value="GLAUKOMA"'+(w.force==='GLAUKOMA'?' selected':'')+'>Glaukoma</option><option value="RENDAH"'+(w.force==='RENDAH'?' selected':'')+'>Keyakinan rendah</option></select></label>'+
+     '<label><input type="checkbox" '+(w.fail?'checked':'')+' onchange="ui.wiz.fail=this.checked"> Simulasikan analisis gagal</label></div></div>'+
+   '<div style="display:flex;gap:12px;margin-top:18px"><button class="btn sec" onclick="App.go(\'#/new/1\')">← Kembali</button><button class="btn" '+(n?'':'disabled')+' onclick="App.analyze()">✨ Analisis Sekarang</button></div>');
+}
+function anOverlay(pct,stage,err){
+  const w=ui.wiz;const names=['Validasi berkas & hash SHA-256','Praproses citra (resize 224×224, normalisasi)','Inferensi CNN 4 kelas + heatmap Grad-CAM','Triase otomatis & simpan hasil'];
+  const th=[0,30,62,92];
+  const st=names.map((n,i)=>{const done=pct>=(th[i+1]||101)||pct>=100;const run=!done&&pct>=th[i];const bad=err&&run;
+    return '<div style="display:flex;gap:10px;align-items:center;padding:6px 0"><span class="tick '+(bad?'tk-wait':done?'tk-ok':run?'tk-run':'tk-wait')+'">'+(bad?'✕':done?'✓':run?'⟳':'')+'</span><span style="flex:1;'+(run&&!bad?'font-weight:700;color:var(--pd)':'')+'">'+(i+1)+'. '+n+'</span><span class="small" style="font-weight:700">'+(bad?'GAGAL':done?'SELESAI':run?'MEMPROSES…':'MENUNGGU')+'</span></div>'}).join('');
+  $('#portal').innerHTML='<div class="overlay"><div class="modal"><div style="display:flex;gap:12px;align-items:center"><div class="av" style="border-radius:12px">✦</div><div style="flex:1"><h2>Menganalisis Foto Fundus…</h2><div class="small">'+esc(S.faskes.nama)+' • Pasien '+esc(w.kode)+'</div></div><span class="badge '+(err?'b-rd':'b-gr')+'">'+(err?'Gagal':'AI Working')+'</span></div>'+
+   '<div style="background:#eef3fb;border-radius:12px;padding:14px;margin:16px 0"><div style="display:flex;justify-content:space-between"><b>Inferensi Jaringan Syaraf Tiruan</b><b>'+Math.round(pct)+'%</b></div><div class="bar" style="margin:8px 0"><i style="width:'+pct+'%;background:'+(err?'var(--red)':'var(--p)')+'"></i></div><div class="small">'+(err?'Proses berhenti.':'Memproses citra…  ~'+Math.max(0.1,((100-pct)/100*3.6)).toFixed(1)+' detik tersisa')+'</div></div>'+
+   '<div class="small" style="font-weight:700;letter-spacing:.06em">ALUR PIPA ANALISIS</div>'+st+
+   '<div class="alert a-info" style="margin-top:10px"><div>ℹ</div><div>Model: <b>MobileNetV2 v1.0.0</b>. Batas waktu inferensi 30 detik. Selesai otomatis menuju Ringkasan & Verifikasi Dokter (UI-05).</div></div>'+
+   (err?'<div class="alert a-err"><div>⚠</div><div>Analisis gagal (simulasi). Foto tetap tersimpan — silakan coba lagi.</div></div><div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn red" onclick="App.closeAn()">Tutup</button><button class="btn" onclick="App.retry()">Coba Lagi</button></div>'
+     :'<div style="text-align:right"><button class="btn red" onclick="App.abort()">✕ Batal Analisis (Abort)</button></div>')+'</div></div>';
+}
+
+/* ================= Ringkasan Pasien & Verifikasi (UI-05) ================= */
+function hmDiv(r){return '<div class="hm" style="background:radial-gradient(circle at '+r.hx+'% '+r.hy+'%,rgba(255,40,40,.75) 0,rgba(255,190,0,.5) 9%,rgba(60,255,150,.28) 20%,transparent 34%)"></div>'}
+function viewScreening(id){
+  const s=S.screenings.find(x=>x.id===id);
+  if(!s)return shell('#/queue','Tidak ditemukan','<div class="card">Data screening tidak ditemukan.</div>');
+  if(s.status==='draft')return shell('#/queue','Ringkasan','<div class="card"><h2>Screening masih draft</h2><p>Lanjutkan pengisian terlebih dahulu.</p><button class="btn" onclick="App.open(\''+s.id+'\')">Lanjutkan Draft</button></div>');
+  const u=me();const sides=Object.keys(s.images);if(!sides.includes(ui.eye))ui.eye=sides[0];
+  const lvlFinal=s.review?s.review.final:null;const topLvl=lvlFinal||s.triase.level;
+  if(!ui.rv||ui.rv.id!==s.id){const r=s.review;ui.rv=r?{id:s.id,keputusan:r.keputusan,final:r.final,rek:r.rek,rs:r.rs,catatan:r.catatan,err:''}:{id:s.id,keputusan:'setuju',final:s.triase.level,rek:REK_DEF[s.triase.level],rs:'',catatan:'',err:''}}
+  const rv=ui.rv;const cur=s.results[ui.eye];const im=s.images[ui.eye];
+  const tabs='<div class="seg tabs" style="margin-bottom:12px">'+['OD','OS'].map(sd=>'<button class="'+(ui.eye===sd?'on':'')+'" '+(s.images[sd]?'':'disabled style="opacity:.5"')+' onclick="App.eye(\''+sd+'\')">'+(sd==='OD'?'Mata Kanan (OD)':'Mata Kiri (OS)')+(s.images[sd]?' – Ada Foto':' – Nihil')+'</button>').join('')+'</div>';
+  const fundusCard='<div class="card"><div style="display:flex;justify-content:space-between"><h2>Citra Retina Fundus</h2><span class="badge b-gy">'+(im.synthetic?'SINTETIS':'RESOLUSI '+(Math.min(im.w,im.h)>=1000?'TINGGI':'STANDAR'))+'</span></div>'+tabs+
+    '<div class="fx"><img src="'+im.src+'" alt="Foto fundus">'+(ui.hm?hmDiv(cur):'')+'</div>'+
+    '<label class="kel" style="margin-top:12px"><input type="checkbox" '+(ui.hm?'checked':'')+' onchange="App.hm(this.checked)"><div><b>Tampilkan area perhatian (heatmap)</b><small>Area perhatian model (Grad-CAM), bukan lokasi lesi pasti. Visualisasi ini menunjukkan konsentrasi fitur inferensi MobileNetV2.</small></div></label>'+
+    '<div class="small">Format '+(im.name.split('.').pop()||'').toUpperCase()+' • '+(im.size/1e6).toFixed(1)+' MB • '+im.w+'×'+im.h+' px</div></div>';
+  const triCard='<div class="card"><div style="display:flex;justify-content:space-between"><h2>Aturan Triase Otomatis</h2><span class="badge b-rd">'+s.triase.reasons.map(r=>r.id).filter((v,i,a)=>a.indexOf(v)===i).join(' · ')+'</span></div>'+
+    '<div style="background:#f4f8fb;border-radius:12px;padding:14px;margin-top:10px"><div class="small">Level otomatis: '+lvlBadge(s.triase.level)+'</div><div style="margin-top:8px"><b>Alasan klinis sistem:</b></div><ul style="margin:6px 0 0;padding-left:18px">'+s.triase.reasons.map(r=>'<li style="margin-bottom:4px"><span class="mono"><b>'+r.id+'</b></span> '+esc(r.t)+'</li>').join('')+'</ul></div></div>';
+  const resCards=sides.map(sd=>{const r=s.results[sd];const top=r.kelas;
+    const bars=KELAS_KEYS.slice().sort((a,b)=>r.prob[b]-r.prob[a]).map(k=>'<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:13px"><span><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:'+({NORMAL:'#10b981',KATARAK:'#0ea5e9',DR:'#f97316',GLAUKOMA:'#dc2626'}[k])+'"></span> '+KELAS[k]+'</span><b>'+(r.prob[k]*100).toFixed(1)+'%</b></div><div class="bar"><i style="width:'+(r.prob[k]*100)+'%;background:'+({NORMAL:'#10b981',KATARAK:'#0ea5e9',DR:'#f97316',GLAUKOMA:'#dc2626'}[k])+'"></i></div></div>').join('');
+    return '<div class="card" '+(sd!==ui.eye&&sides.length>1?'style="opacity:.8"':'')+'><div class="eyebrow">Hasil utama inferensi AI — '+(sd==='OD'?'mata kanan (OD)':'mata kiri (OS)')+'</div>'+
+     '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="font-size:26px;font-weight:800;color:'+(top==='NORMAL'?'var(--p)':'var(--red)')+'">'+KELAS[top]+'</span><span class="badge '+(r.conf<S.faskes.ambang?'b-ye':'b-rd')+'">'+(r.conf*100).toFixed(1)+'% '+(r.conf<S.faskes.ambang?'(Rendah)':'(Tinggi)')+'</span></div>'+
+     '<div class="small" style="margin-top:4px">Model: '+r.model+' • Latency '+r.latency+' ms</div>'+
+     (r.conf<S.faskes.ambang?'<div class="alert a-warn" style="margin-top:10px"><div>⚠</div><div>Keyakinan rendah — tinjauan manual sangat disarankan.</div></div>':'')+
+     '<div style="display:flex;justify-content:space-between;margin-top:10px" class="small"><b>DISTRIBUSI PROBABILITAS 4 KELAS</b><span>TOTAL = 100%</span></div>'+bars+
+     '<div class="alert a-info" style="margin:10px 0 0;font-size:12.5px"><div>ⓘ</div><div>'+(top==='NORMAL'?'Hasil Normal tidak menyingkirkan penyakit mata; lakukan pemeriksaan sesuai gejala.':'Hasil AI bersifat indikatif dan tidak menyingkirkan kemungkinan kelainan lain yang tidak masuk dalam cakupan kelas model.')+'</div></div></div>'}).join('');
+  const anam='<div class="card"><div style="display:flex;justify-content:space-between"><h2>Anamnesis Ringkas</h2><span class="small">DIISI OLEH '+esc((userById(s.by)||{nama:'-'}).nama.split(',')[0].toUpperCase())+'</span></div><div class="chips" style="margin:10px 0">'+
+    '<span class="cp">DM: <b>'+(s.dm==='ya'?'Ya, '+s.lama+' Tahun':s.dm==='tidak'?'Tidak':'Tidak tahu')+'</b></span>'+(s.gula?'<span class="cp">'+s.jg+': <b>'+s.gula+' mg/dL</b></span>':'')+'</div>'+
+    '<div class="chips">'+s.keluhan.map(k=>'<span class="cp '+((['turun_mendadak','kilatan_tirai'].includes(k))?'dg':'')+'">'+(k==='tidak_ada'?'Keluhan: <b>Tidak ada</b>':'<b>'+KEL_LABEL[k]+'</b>')+'</span>').join('')+'</div>'+
+    (s.catatan?'<div class="alert a-info" style="margin:12px 0 0"><div>📝</div><div><b>Catatan Petugas:</b> “'+esc(s.catatan)+'”</div></div>':'')+'</div>';
+  // verifikasi
+  let ver;
+  const editable=u.role==='dokter';
+  if(editable){
+    const same=rv.final===s.triase.level;
+    const lv=['rendah','sedang','darurat'].map(l=>'<label class="opt '+(rv.final===l?'on'+(l==='darurat'?' d':''):'')+(rv.keputusan==='setuju'?' dis':'')+'" style="justify-content:center"><input type="radio" name="fl" '+(rv.final===l?'checked':'')+' '+(rv.keputusan==='setuju'?'disabled':'')+' onchange="App.rv(\'final\',\''+l+'\')">'+LVL[l]+(rv.final===l&&l==='darurat'?' (Terpilih)':'')+'</label>').join('');
+    const rk=Object.keys(REK).map(k=>'<label class="opt '+(rv.rek===k?'on':'')+'"><input type="radio" name="rk" '+(rv.rek===k?'checked':'')+' onchange="App.rv(\'rek\',\''+k+'\')">'+REK[k]+'</label>').join('');
+    const rsOpts='<option value="">— Pilih RS rujukan —</option>'+S.faskes.rs.map(r=>'<option '+(rv.rs===r?'selected':'')+'>'+esc(r)+'</option>').join('')+(rv.rs&&!S.faskes.rs.includes(rv.rs)?'<option selected>'+esc(rv.rs)+'</option>':'');
+    ver='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><div><h2>Panel Verifikasi Klinis Dokter</h2><div class="small">'+esc(u.nama.toUpperCase())+(u.str?' • STR: '+esc(u.str):'')+'</div></div><span class="badge b-gr">'+(s.review?'Perbarui Verifikasi':'Mode Verifikasi Aktif')+'</span></div>'+
+     '<label class="l">1. Keputusan kesesuaian terhadap prediksi AI</label><div class="grid g2"><label class="opt '+(rv.keputusan==='setuju'?'on':'')+'"><input type="radio" name="kp" '+(rv.keputusan==='setuju'?'checked':'')+' onchange="App.rv(\'keputusan\',\'setuju\')">Setuju dengan level AI ('+LVL[s.triase.level]+')</label><label class="opt '+(rv.keputusan==='ubah'?'on':'')+'"><input type="radio" name="kp" '+(rv.keputusan==='ubah'?'checked':'')+' onchange="App.rv(\'keputusan\',\'ubah\')">Ubah level risiko triase</label></div>'+
+     '<label class="l">2. Tetapkan level risiko final</label><div class="lvl3">'+lv+'</div>'+
+     '<label class="l">3. Rekomendasi tindak lanjut klinis</label><div class="lvl3">'+rk+'</div>'+
+     (rv.rek!=='pantau_rutin'?'<label class="l">RS rekanan rujukan <span class="req">*</span></label><select class="inp" onchange="ui.rv.rs=this.value">'+rsOpts+'</select>':'')+
+     '<label class="l">Catatan medis & instruksi rujukan dokter'+(!same?' <span class="req">* wajib (level diubah)</span>':'')+' <span class="small" style="float:right;font-weight:400">Karakter: <span id="rc">'+rv.catatan.length+'</span>/1000</span></label><textarea class="inp" rows="4" maxlength="1000" oninput="ui.rv.catatan=this.value;document.getElementById(\'rc\').textContent=this.value.length">'+esc(rv.catatan)+'</textarea>'+
+     (rv.err?'<div class="errt" style="margin-top:8px">'+rv.err+'</div>':'')+
+     '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px"><span class="small">🔒 Tercatat otomatis pada log aktivitas.</span><button class="btn" onclick="App.saveReview()">✔ '+(s.review?'Perbarui Verifikasi':'Simpan Verifikasi Dokter')+'</button></div></div>';
+  }else{
+    ver='<div class="card"><h2>Verifikasi Dokter</h2>'+(s.review?'<div class="chips" style="margin:10px 0"><span class="cp">Level final: <b>'+LVL[s.review.final]+'</b></span><span class="cp">Rekomendasi: <b>'+REK[s.review.rek]+'</b></span>'+(s.review.rs?'<span class="cp">RS tujuan: <b>'+esc(s.review.rs)+'</b></span>':'')+'</div>'+(s.review.catatan?'<div class="small">Catatan dokter: '+esc(s.review.catatan)+'</div>':'')
+      :'<div class="alert a-warn"><div>⏳</div><div>Menunggu verifikasi dokter. Petugas hanya dapat melihat ringkasan (mode baca).</div></div>')+'</div>';
+  }
+  const prev=S.screenings.filter(x=>x.kode===s.kode&&x.id!==s.id&&x.status!=='draft').sort((a,b)=>b.created-a.created).slice(0,3);
+  const prevCard=prev.length?'<div class="card"><h2>Riwayat Singkat</h2><table class="t"><tbody>'+prev.map(p=>'<tr><td>'+fmtD(p.created)+'</td><td>'+(topRes(p)?KELAS[topRes(p).r.kelas]:'-')+'</td><td>'+lvlBadge(p.triase&&p.triase.level)+'</td></tr>').join('')+'</tbody></table></div>':'';
+  return shell('#/queue','Ringkasan Pasien',
+   (topLvl==='darurat'?'<div class="alert a-red" style="align-items:center"><div style="font-size:26px">⚠</div><div><b style="font-size:17px">SEGERA TANGANI / RUJUK</b><br>Terindikasi kondisi berisiko tinggi yang membutuhkan penanganan medis segera oleh dokter spesialis mata. Kasus ini tidak boleh menunggu antrian biasa.</div></div>':'')+
+   '<div class="card scr-h"><span class="mono" style="font-size:20px;color:var(--p)"><b>'+esc(s.kode)+'</b></span><span>'+ageOf(+s.tahun)+' Th ('+(s.jk==='L'?'Laki-laki':'Perempuan')+')</span><span class="small">🕒 '+fmtDT(s.created)+'</span><span style="margin-left:auto">'+stBadge(s.status)+'</span>'+
+   '<div style="flex-basis:100%" class="small">LEVEL OTOMATIS: '+lvlBadge(s.triase.level)+' &nbsp; LEVEL FINAL: '+(lvlFinal?lvlBadge(lvlFinal):'<span class="badge b-gy">Belum Diverifikasi</span>')+(s.review?' &nbsp; <button class="btn sm" onclick="App.go(\'#/letter/'+s.id+'\')">📄 Cetak Surat Rujukan</button>':'')+'</div></div>'+
+   '<div class="grid g12"><div>'+fundusCard+triCard+prevCard+'</div><div>'+resCards+anam+ver+'</div></div>'+DISCLAIMER+
+   '<button class="btn sec" onclick="App.go(\'#/queue\')">← Kembali ke Antrian</button>');
+}
+
+/* ================= Surat Rujukan (UI-06) ================= */
+function viewLetter(id){
+  const s=S.screenings.find(x=>x.id===id);const u=me();
+  if(!s||!s.review)return shell('#/letters','Surat Rujukan','<div class="alert a-warn"><div>⏳</div><div><b>Belum diverifikasi dokter.</b> Surat rujukan hanya dapat dicetak setelah screening diverifikasi.</div></div><button class="btn sec" onclick="App.go(\'#/queue\')">← Kembali</button>');
+  const r=s.review;const dr=userById(r.by)||{nama:'-',str:''};
+  const eyes=Object.keys(s.results).map(sd=>{const x=s.results[sd];return '<tr><td class="k">'+(sd==='OD'?'Oculus Dexter (mata kanan)':'Oculus Sinister (mata kiri)')+'</td><td><b>'+KELAS[x.kelas]+'</b> — confidence '+(x.conf*100).toFixed(1)+'% <span style="color:#666">('+x.model+')</span></td></tr>'}).join('');
+  const jenis={puskesmas:'PUSKESMAS',klinik:'KLINIK',rumah_sakit:'RUMAH SAKIT'}[S.faskes.jenis];
+  return shell('#/letters','Pratinjau Surat Rujukan',
+   '<div class="noprint"><div class="alert a-ok"><div>✓</div><div><b>Status dokumen:</b> Terverifikasi oleh '+esc(dr.nama)+' pada '+fmtDT(r.at)+'</div></div>'+
+   '<div class="eyebrow">Rekam medis digital • Modul e-rujukan</div><h1>Pratinjau Surat Rujukan & Ringkasan Screening</h1>'+
+   '<div style="display:flex;gap:10px;margin:10px 0 18px;flex-wrap:wrap"><button class="btn sec" onclick="App.go(\'#/screening/'+s.id+'\')">← Kembali ke Ringkasan</button><button class="btn" onclick="App.printLetter(\''+s.id+'\')">⬇ Unduh PDF (Simpan sebagai PDF)</button><button class="btn soft" onclick="App.printLetter(\''+s.id+'\')">🖨 Cetak Dokumen</button></div></div>'+
+   '<div class="letter" id="letterDoc"><div class="kop"><div style="font-size:12px">'+jenis+'</div><div style="font-size:20px;font-weight:800;color:#0f5e57">'+esc(S.faskes.nama.toUpperCase())+'</div><div style="font-size:12px">'+esc(S.faskes.alamat||'')+'</div></div>'+
+   '<h2>SURAT RUJUKAN SCREENING RETINA & RESUME KLINIS</h2><div style="text-align:center;font-size:12px;color:#555">Tanggal dokumen: '+fmtD(r.at)+'</div>'+
+   '<div style="margin-top:14px"><b>Identitas Pasien & Triage Rujukan</b> '+lvlBadge(r.final)+'</div><table><tr><td class="k">Kode anonim pasien</td><td class="mono">'+esc(s.kode)+' <span style="color:#777">(nama dirahasiakan sesuai kebijakan privasi)</span></td></tr><tr><td class="k">Usia / jenis kelamin</td><td>'+ageOf(+s.tahun)+' tahun / '+(s.jk==='L'?'Laki-laki':'Perempuan')+'</td></tr><tr><td class="k">Waktu pemeriksaan</td><td>'+fmtDT(s.created)+'</td></tr></table>'+
+   '<b>Ringkasan Anamnesis & Faktor Risiko</b><table><tr><td class="k">Diabetes melitus</td><td>'+(s.dm==='ya'?'Ya, '+s.lama+' tahun':s.dm==='tidak'?'Tidak':'Tidak diketahui')+(s.gula?' — '+s.jg+' '+s.gula+' mg/dL':'')+'</td></tr><tr><td class="k">Keluhan</td><td>'+s.keluhan.map(k=>KEL_LABEL[k]).join('; ')+'</td></tr>'+(s.catatan?'<tr><td class="k">Catatan petugas</td><td>'+esc(s.catatan)+'</td></tr>':'')+'</table>'+
+   '<b>Hasil Analisis Citra Fundus (AI Decision Support)</b><table>'+eyes+'</table>'+
+   '<b>Keputusan & Rekomendasi Dokter</b><table><tr><td class="k">Level risiko final</td><td><b>'+LVL[r.final].toUpperCase()+'</b>'+(r.final!==s.triase.level?' (level otomatis: '+LVL[s.triase.level]+')':'')+'</td></tr><tr><td class="k">Rekomendasi tindak lanjut</td><td><b>'+REK[r.rek]+'</b></td></tr>'+(r.rs?'<tr><td class="k">Fasilitas rujukan tujuan</td><td>'+esc(r.rs)+'</td></tr>':'')+(r.catatan?'<tr><td class="k">Catatan dokter</td><td>'+esc(r.catatan)+'</td></tr>':'')+'</table>'+
+   '<div style="text-align:right;margin-top:22px"><div>'+esc(S.faskes.nama.split(' ').slice(-1)[0])+', '+fmtD(r.at)+'</div><div style="font-size:12px">Dokter penanggung jawab</div><div style="height:56px"></div><b><u>'+esc(dr.nama)+'</u></b>'+(dr.str?'<div class="mono">No. STR: '+esc(dr.str)+'</div>':'')+'</div>'+
+   '<div class="disc"><b>Pemberitahuan:</b> Lembar ini merupakan ringkasan pendukung keputusan klinis (Clinical Decision Support System) berbasis kecerdasan buatan dan hasil verifikasi dokter. Alat ini memberikan bantuan inferensi ML, bukan diagnosis medis final.</div>'+
+   '<div class="mono" style="font-size:10.5px;color:#777;margin-top:10px;display:flex;justify-content:space-between"><span>IrisVision AI v2.0</span><span>Dicetak: '+fmtDT(Date.now())+'</span></div></div>');
+}
+
+/* ================= Profil (UI-07) ================= */
+function viewProfile(){
+  const u=me();
+  return shell('#/profile','Profil',
+   '<div class="eyebrow">Beranda › Profil</div><h1>Profil Pengguna & Keamanan Akun</h1><p class="sub">Perbarui nama dan kata sandi Anda. Perubahan role atau Faskes hanya dapat dilakukan Admin Faskes.</p>'+
+   '<div class="grid g2"><div class="card"><div style="display:flex;justify-content:space-between"><h2>Informasi Akun & Faskes</h2><span class="badge b-gr">Akun '+(u.status==='aktif'?'Aktif':'Nonaktif')+'</span></div>'+
+   '<label class="l">Nama lengkap & gelar <span class="req">*</span></label><input class="inp" id="pf_nama" value="'+esc(u.nama)+'">'+
+   '<label class="l">Email terdaftar</label><input class="inp" value="'+esc(u.email)+'" disabled><div class="hint">Hubungi Admin Faskes untuk ubah email.</div>'+
+   '<div class="grid g2"><div><label class="l">Peran (role)</label><input class="inp" value="'+ROLE[u.role]+'" disabled></div><div><label class="l">Faskes</label><input class="inp" value="'+esc(S.faskes.nama)+'" disabled></div></div>'+
+   (u.role==='dokter'?'<label class="l">Nomor STR <span class="chip">Khusus dokter</span></label><input class="inp" id="pf_str" value="'+esc(u.str)+'" placeholder="Opsional"><div class="hint">Nomor STR akan dicantumkan pada surat rujukan PDF.</div>':'')+
+   '<div id="pf_err" class="errt"></div><div style="text-align:right;margin-top:16px"><button class="btn" onclick="App.saveProfile()">💾 Simpan Perubahan Profil</button></div></div>'+
+   '<div class="card"><h2>Perbarui Kata Sandi</h2><div class="small">Kredensial autentikasi sistem klinis IrisVision</div>'+
+   '<label class="l">Kata sandi lama <span class="req">*</span></label><input class="inp" id="pw0" type="password">'+
+   '<label class="l">Kata sandi baru <span class="req">*</span></label><input class="inp" id="pw1" type="password" placeholder="Minimal 8 karakter alfanumerik" oninput="App.pwCheck()">'+
+   '<label class="l">Konfirmasi kata sandi baru <span class="req">*</span></label><input class="inp" id="pw2" type="password" oninput="App.pwCheck()">'+
+   '<div style="background:#eef3fb;border-radius:12px;padding:12px;margin-top:14px;font-size:12.5px"><b class="small">KRITERIA KEAMANAN KATA SANDI:</b><div id="pwc" style="margin-top:6px;line-height:1.9">○ Minimal 8 karakter<br>○ Mengandung kombinasi huruf dan angka<br>○ Berbeda dari kata sandi lama</div></div>'+
+   '<div id="pw_err" class="errt"></div><button class="btn block" style="margin-top:14px" onclick="App.savePass()">🔑 Simpan Kata Sandi</button></div></div>');
+}
+
+/* ================= Administrasi Faskes (UI-08) ================= */
+function viewAdmin(){
+  const tab=ui.adminTab;let body='';
+  if(tab==='users'){
+    let list=S.users.slice();if(ui.adminQ)list=list.filter(u=>(u.nama+u.email).toLowerCase().includes(ui.adminQ.toLowerCase()));if(ui.adminRole)list=list.filter(u=>u.role===ui.adminRole);
+    const me_=me();
+    body='<div class="card" style="display:flex;gap:12px;flex-wrap:wrap"><input class="inp" id="aq" style="flex:1;min-width:200px" placeholder="🔍 Cari berdasarkan nama atau surel..." value="'+esc(ui.adminQ)+'" onkeydown="if(event.key===\'Enter\')App.adminFilter()"><select class="inp" id="ar" style="width:180px" onchange="App.adminFilter()"><option value="">Semua Peran</option>'+Object.keys(ROLE).map(r=>'<option value="'+r+'"'+(ui.adminRole===r?' selected':'')+'>'+ROLE[r]+'</option>').join('')+'</select><button class="btn" onclick="App.userModal()">＋ Tambah Pengguna</button></div>'+
+    '<div class="card" style="padding:0;overflow:auto"><table class="t"><thead><tr><th>Nama pengguna</th><th>Alamat surel</th><th>Peran</th><th>Status</th><th style="text-align:right">Aksi</th></tr></thead><tbody>'+
+    list.map(u=>'<tr><td><div style="display:flex;gap:10px;align-items:center"><div class="av" style="width:32px;height:32px;font-size:11px">'+esc(u.nama.replace(/^dr\.\s*/i,'').split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase())+'</div><div><b>'+esc(u.nama)+'</b>'+(u.id===me_.id?' <span class="small">• Anda</span>':'')+'</div></div></td><td class="mono">'+esc(u.email)+'</td><td><span class="badge '+(u.role==='admin'?'b-gr':u.role==='dokter'?'b-bl':'b-gy')+'">'+ROLE[u.role]+'</span></td><td><span class="badge '+(u.status==='aktif'?'b-gr':'b-gy')+'">● '+u.status.toUpperCase()+'</span></td>'+
+      '<td style="text-align:right;white-space:nowrap"><button class="btn sm soft" onclick="App.userModal(\''+u.id+'\')">✎ Ubah</button> <button class="btn sm red" onclick="App.toggleUser(\''+u.id+'\')">'+(u.status==='aktif'?'⊘ Nonaktifkan':'✓ Aktifkan')+'</button> <button class="btn sm soft" onclick="App.resetPass(\''+u.id+'\')">🔑 Reset Sandi</button></td></tr>').join('')+
+    '</tbody></table><div class="pager"><span>Menampilkan '+list.length+' dari '+S.users.length+' akun pengguna terdaftar di '+esc(S.faskes.nama)+'.</span><span class="small">KEBIJAKAN: akun tidak dihapus permanen, hanya dinonaktifkan</span></div></div>';
+  }else{
+    const f=S.faskes;
+    body='<div class="card" style="max-width:760px"><h2>Pengaturan Faskes & Rujukan</h2>'+
+     '<label class="l">Nama Faskes <span class="req">*</span></label><input class="inp" id="fk_nama" value="'+esc(f.nama)+'">'+
+     '<div class="grid g2"><div><label class="l">Jenis Faskes</label><select class="inp" id="fk_jenis"><option value="puskesmas"'+(f.jenis==='puskesmas'?' selected':'')+'>Puskesmas</option><option value="klinik"'+(f.jenis==='klinik'?' selected':'')+'>Klinik</option><option value="rumah_sakit"'+(f.jenis==='rumah_sakit'?' selected':'')+'>Rumah Sakit</option></select></div>'+
+     '<div><label class="l">Zona waktu</label><select class="inp" id="fk_tz">'+Object.keys(TZ).map(z=>'<option value="'+z+'"'+(f.tz===z?' selected':'')+'>'+TZ[z]+' ('+z+')</option>').join('')+'</select></div></div>'+
+     '<label class="l">Alamat</label><input class="inp" id="fk_alamat" value="'+esc(f.alamat)+'">'+
+     '<label class="l">Daftar RS rujukan (satu per baris)</label><textarea class="inp" id="fk_rs" rows="5">'+esc(f.rs.join('\n'))+'</textarea>'+
+     '<label class="l">Ambang confidence minimum: <b id="fk_amb_l">'+f.ambang.toFixed(2)+'</b></label><input type="range" id="fk_amb" min="0.30" max="0.90" step="0.05" value="'+f.ambang+'" style="width:100%;accent-color:var(--p)" oninput="document.getElementById(\'fk_amb_l\').textContent=(+this.value).toFixed(2)"><div class="hint">Confidence di bawah ambang ini memicu peringatan dan aturan triase T-4. Default 0,50.</div>'+
+     '<div id="fk_err" class="errt"></div><div style="text-align:right;margin-top:14px"><button class="btn" onclick="App.saveFaskes()">💾 Simpan</button></div></div>';
+  }
+  return shell('#/admin','Administrasi Faskes','<div class="eyebrow">Panel pengelola sistem Faskes v2.0</div><h1>Administrasi Faskes</h1><p class="sub">Konfigurasi akun staf Faskes dan pengaturan rujukan.</p>'+
+   '<div class="alert a-info"><div>🛡</div><div><b>Pemberitahuan hak akses & privasi medis:</b> Admin Faskes hanya memiliki hak akses manajerial akun dan konfigurasi sistem. Administrator tidak memiliki akses ke rekam klinis atau citra fundus pasien.</div></div>'+
+   '<div class="seg tabs" style="max-width:460px;margin-bottom:16px"><button class="'+(tab==='users'?'on':'')+'" onclick="App.adminTab(\'users\')">Manajemen Pengguna <span class="badge b-gy">'+S.users.length+'</span></button><button class="'+(tab==='set'?'on':'')+'" onclick="App.adminTab(\'set\')">Pengaturan Faskes & Rujukan</button></div>'+body);
+}
+function userModal(id){
+  const u=id?userById(id):null;
+  $('#portal').innerHTML='<div class="overlay" onclick="if(event.target===this)App.closeModal()"><div class="modal"><h2>'+(u?'Ubah Pengguna':'Tambah Pengguna')+'</h2>'+
+   '<label class="l">Nama lengkap <span class="req">*</span></label><input class="inp" id="um_nama" value="'+esc(u?u.nama:'')+'">'+
+   '<label class="l">Email <span class="req">*</span></label><input class="inp" id="um_email" type="email" value="'+esc(u?u.email:'')+'" '+(u?'disabled':'')+'>'+
+   '<label class="l">Peran <span class="req">*</span></label><select class="inp" id="um_role">'+Object.keys(ROLE).map(r=>'<option value="'+r+'"'+(u&&u.role===r?' selected':'')+'>'+ROLE[r]+'</option>').join('')+'</select>'+
+   (u?'':'<label class="l">Kata sandi sementara <span class="req">*</span></label><input class="inp" id="um_pass" type="text" value="Temp1234"><div class="hint">Minimal 8 karakter, kombinasi huruf dan angka. Pengguna disarankan menggantinya.</div>')+
+   '<div id="um_err" class="errt"></div><div style="display:flex;gap:10px;justify-content:flex-end;margin-top:18px"><button class="btn sec" onclick="App.closeModal()">Batal</button><button class="btn" onclick="App.saveUser(\''+(u?u.id:'')+'\')">Simpan</button></div></div></div>';
+}
+
+/* ================= Log Aktivitas (UI-09) ================= */
+function filteredLogs(){const f=ui.lf;const now=Date.now();let l=S.logs.slice();
+  if(f.rng==='today')l=l.filter(x=>dayKey(x.at)===dayKey(now));if(f.rng==='7d')l=l.filter(x=>x.at>=now-7*D);
+  if(f.user)l=l.filter(x=>x.user===f.user);if(f.aksi)l=l.filter(x=>x.aksi===f.aksi);if(f.hasil)l=l.filter(x=>x.hasil===f.hasil);return l.sort((a,b)=>b.at-a.at)}
+function viewLogs(){
+  const all=S.logs;const today=dayKey(Date.now());const td=all.filter(x=>dayKey(x.at)===today);
+  const klin=td.filter(x=>KLINIS.includes(x.aksi)).length;const ok=td.length?Math.round(td.filter(x=>x.hasil==='berhasil').length/td.length*1000)/10:100;
+  const fail=td.filter(x=>x.aksi==='LOGIN_GAGAL').length;
+  const list=filteredLogs();const per=20;const pages=Math.max(1,Math.ceil(list.length/per));if(ui.lPage>pages)ui.lPage=pages;const f=ui.lf;
+  const rows=list.slice((ui.lPage-1)*per,ui.lPage*per).map(x=>{const u=x.user?userById(x.user):null;
+    return '<tr><td>'+fmtD(x.at)+'<div class="small">'+fmtT(x.at,{second:'2-digit'})+' '+(TZ[S.faskes.tz]||'')+'</div></td><td>'+(u?'<b>'+esc(u.nama)+'</b>':'<i style="color:var(--red)">Tidak diketahui</i>')+'</td><td><span class="mono" style="color:var(--pd);font-weight:700">'+x.aksi+'</span><div class="small">'+(AKSI[x.aksi]||'')+'</div></td><td>'+esc(x.target)+'</td><td><span class="badge '+(x.hasil==='berhasil'?'b-gr':'b-rd')+'">'+(x.hasil==='berhasil'?'✓ Berhasil':'✕ Gagal')+'</span></td><td class="mono">'+x.ip+'</td></tr>'}).join('');
+  return shell('#/logs','Log Aktivitas','<div class="eyebrow">Administrasi › Log Aktivitas</div><h1>Log Aktivitas Sistem</h1><p class="sub">Catatan seluruh aktivitas operasional pengguna. Data tercatat otomatis dan tidak dapat diubah atau dihapus melalui aplikasi.</p>'+
+   '<div class="grid g4" style="margin-bottom:18px"><div class="stat"><div class="l">Total event hari ini</div><div class="n">'+td.length+'</div></div><div class="stat"><div class="l">Aktivitas klinis</div><div class="n">'+klin+'</div><div class="small">Screening, analisis, verifikasi</div></div><div class="stat"><div class="l">Tingkat keberhasilan</div><div class="n">'+ok+'%</div></div><div class="stat red"><div class="l" style="color:var(--red)">Gagal akses</div><div class="n">'+fail+'</div><div class="small">Percobaan masuk gagal</div></div></div>'+
+   '<div class="card"><h3>Parameter penyaringan log <span class="badge b-gy" style="float:right">append-only</span></h3><div class="grid g4" style="align-items:end">'+
+   '<div><label class="l" style="margin-top:0">Rentang tanggal</label><select class="inp" id="lrng"><option value="all"'+(f.rng==='all'?' selected':'')+'>Semua</option><option value="today"'+(f.rng==='today'?' selected':'')+'>Hari ini</option><option value="7d"'+(f.rng==='7d'?' selected':'')+'>7 hari terakhir</option></select></div>'+
+   '<div><label class="l" style="margin-top:0">Pengguna</label><select class="inp" id="luser"><option value="">Semua pengguna</option>'+S.users.map(u=>'<option value="'+u.id+'"'+(f.user===u.id?' selected':'')+'>'+esc(u.nama)+'</option>').join('')+'</select></div>'+
+   '<div><label class="l" style="margin-top:0">Kode aksi</label><select class="inp" id="laksi"><option value="">Semua aksi</option>'+Object.keys(AKSI).map(a=>'<option value="'+a+'"'+(f.aksi===a?' selected':'')+'>'+a+'</option>').join('')+'</select></div>'+
+   '<div><label class="l" style="margin-top:0">Hasil</label><select class="inp" id="lhasil"><option value="">Semua hasil</option><option value="berhasil"'+(f.hasil==='berhasil'?' selected':'')+'>Berhasil</option><option value="gagal"'+(f.hasil==='gagal'?' selected':'')+'>Gagal</option></select></div></div>'+
+   '<div style="text-align:right;margin-top:12px"><button class="btn sec" onclick="App.logReset()">↺ Reset Filter</button> <button class="btn" onclick="App.logFilter()">🔍 Terapkan Filter</button></div></div>'+
+   '<div class="alert a-info"><div>🛡</div><div><b>Kebijakan privasi & keamanan data log:</b> kata sandi, token, dan isi klinis (anamnesis, citra) tidak ditampilkan pada log. Tidak ada tombol ubah/hapus.</div></div>'+
+   '<div class="card" style="padding:0;overflow:auto"><table class="t"><thead><tr><th>Waktu</th><th>Pengguna</th><th>Aksi</th><th>Target / resource</th><th>Hasil</th><th>Alamat IP</th></tr></thead><tbody>'+(rows||'<tr><td colspan="6" style="text-align:center;padding:30px;color:var(--mut)">Tidak ada log yang cocok.</td></tr>')+'</tbody></table>'+pager(list.length,ui.lPage,per,'App.lPage')+'</div>');
+}
+
+/* ================= Router & Aksi ================= */
+const GUARD={queue:['petugas','dokter'],verif:['dokter'],letters:['petugas','dokter'],new:['petugas','dokter'],screening:['petugas','dokter'],letter:['petugas','dokter'],profile:['petugas','dokter','admin'],admin:['admin'],logs:['admin']};
+function render(){
+  const parts=(location.hash||'#/login').replace(/^#\//,'').split('/');const route=parts[0]||'login',arg=parts[1];
+  let html;
+  if(!S.session){
+    if(route!=='login'){location.hash='#/login';return}
+    html=viewLogin();
+  }else{
+    const u=me();
+    if(route==='login'||!GUARD[route]){location.hash=u.role==='admin'?'#/admin':'#/queue';return}
+    if(!GUARD[route].includes(u.role)){toast('Akses ditolak (HTTP 403): peran '+ROLE[u.role]+' tidak berhak membuka halaman ini.');location.hash=u.role==='admin'?'#/admin':'#/queue';return}
+    if(route==='queue')html=viewQueue('queue');
+    else if(route==='verif')html=viewQueue('verif');
+    else if(route==='letters')html=viewLetters();
+    else if(route==='new'){if(!ui.wiz)ui.wiz=newWiz();
+      if(arg==='2'){if(!ui.wiz.id){location.hash='#/new/1';return}html=viewStep2()}else html=viewStep1()}
+    else if(route==='screening')html=viewScreening(arg);
+    else if(route==='letter')html=viewLetter(arg);
+    else if(route==='profile')html=viewProfile();
+    else if(route==='admin')html=viewAdmin();
+    else if(route==='logs')html=viewLogs();
+  }
+  $('#app').innerHTML=html;window.scrollTo(0,0);
+}
+function rerender(){const y=window.scrollY;render();window.scrollTo(0,y)}
+const okPass=p=>p.length>=8&&/[A-Za-z]/.test(p)&&/\d/.test(p);
+
+const App={
+  go(h){location.hash=h},
+  fill(email){$('#lg_email').value=email;$('#lg_pass').value='Demo1234'},
+  loginTab(t){ui.loginTab=t;ui.loginErr='';render()},
+  login(){
+    const email=($('#lg_email').value||'').trim().toLowerCase(),pass=$('#lg_pass').value;
+    if(!email||!pass){ui.loginErr='<b>Email dan kata sandi wajib diisi.</b>';return render()}
+    const at=S.attempts[email]||{n:0,until:0};
+    if(at.until>Date.now()){ui.loginErr='<b>Terlalu banyak percobaan.</b><br>Coba lagi dalam beberapa menit.';return render()}
+    const u=S.users.find(x=>x.email.toLowerCase()===email);
+    if(!u||u.pass!==pass||u.status!=='aktif'){
+      at.n++;if(at.n>=5){at.until=Date.now()+15*60e3;at.n=0}S.attempts[email]=at;addLog('LOGIN_GAGAL','Percobaan masuk','gagal',null);
+      ui.loginErr='<b>Email atau kata sandi tidak sesuai.</b><br>Sisa percobaan: '+(5-at.n)+' kali sebelum akun dibatasi sementara.';return render()}
+    S.attempts[email]={n:0,until:0};S.session={userId:u.id};ui.loginErr='';addLog('LOGIN_BERHASIL','User '+u.email.split('@')[0]);
+    ui.f={q:'',lvl:'',st:'',rng:'all'};location.hash=u.role==='admin'?'#/admin':'#/queue';if(location.hash===(u.role==='admin'?'#/admin':'#/queue'))render();
+  },
+  logout(){S.session=null;ui.wiz=null;location.hash='#/login';render()},
+  simInstall(){S.users=[];S.screenings=[];S.logs=[];S.patients={};S.setupDone=false;ui.loginTab='setup';toast('Instalasi baru disimulasikan: semua data demo dihapus.');render()},
+  setup(){
+    const v=id=>($('#'+id).value||'').trim();
+    const nama=v('su_nama'),adm=v('su_admin'),em=v('su_email').toLowerCase(),p1=$('#su_p1').value,p2=$('#su_p2').value;
+    if(!nama||!adm||!em){ui.loginErr='Nama Faskes, nama Admin, dan email wajib diisi.';return render()}
+    if(!/^\S+@\S+\.\S+$/.test(em)){ui.loginErr='Format email tidak valid.';return render()}
+    if(!okPass(p1)){ui.loginErr='Kata sandi minimal 8 karakter, kombinasi huruf dan angka.';return render()}
+    if(p1!==p2){ui.loginErr='Konfirmasi kata sandi tidak sama.';return render()}
+    S.faskes={nama,jenis:v('su_jenis'),alamat:v('su_alamat'),rs:[],ambang:.5,tz:'Asia/Jakarta'};
+    S.users=[{id:'u1',nama:adm,email:em,pass:p1,role:'admin',status:'aktif',str:''}];S.setupDone=true;addLog('SETUP_AWAL','Faskes '+nama,'berhasil','u1');
+    ui.loginErr='';ui.loginTab='masuk';toast('Setup selesai. Silakan masuk dengan akun Admin Anda.');render();
+  },
+  /* ---- antrian */
+  applyFilter(){ui.f={q:$('#fq').value.trim(),lvl:$('#flvl').value,st:$('#fst').disabled?'':$('#fst').value,rng:$('#frng').value};ui.qPage=1;render()},
+  qPage(p){ui.qPage=p;render()},
+  open(id){const s=S.screenings.find(x=>x.id===id);if(!s)return;
+    if(s.status==='draft'){ui.wiz=Object.assign(newWiz(),{id:s.id,kode:s.kode,tahun:s.tahun,jk:s.jk,dm:s.dm,lama:s.lama==null?'':s.lama,gula:s.gula==null?'':s.gula,jg:s.jg||'GDS',keluhan:s.keluhan.slice(),catatan:s.catatan,images:Object.assign({},s.images)});location.hash='#/new/1';render()}
+    else{ui.rv=null;ui.hm=false;ui.eye='OD';location.hash='#/screening/'+id}},
+  exportCsv(mode){
+    const list=filteredScreenings(mode).slice(0,5000);
+    const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+    const rows=[['waktu_iso','kode_pasien','mata','kelas_ai','confidence','level_otomatis','level_final','status'].join(',')];
+    list.forEach(s=>{const t=topRes(s);rows.push([new Date(s.created).toISOString(),s.kode,Object.keys(s.images).join('/'),t?t.r.kelas:'',t?t.r.conf:'',s.triase?s.triase.level:'',s.review?s.review.final:'',s.status].map(q).join(','))});
+    const blob=new Blob(['\ufeff'+rows.join('\n')],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='riwayat_screening.csv';document.body.appendChild(a);a.click();a.remove();
+    addLog('EKSPOR_CSV',list.length+' baris');toast('CSV diunduh ('+list.length+' baris, tanpa PII).')},
+  /* ---- wizard */
+  newScreening(){ui.wiz=newWiz();location.hash='#/new/1';render()},
+  batal(){if(confirm('Batalkan screening baru? Data yang belum disimpan akan hilang.')){ui.wiz=null;location.hash='#/queue';render()}},
+  wset(k,v){ui.wiz[k]=v;if(k==='tahun'){const e=$('#s_age');if(e)e.textContent=v?'Usia: '+ageOf(+v)+' Tahun':'Usia: -'}
+    if(ui.wiz.errs[k]){delete ui.wiz.errs[k]}},
+  wsetR(k,v){ui.wiz[k]=v;delete ui.wiz.errs[k];if(k==='dm'&&v!=='ya')ui.wiz.lama='';rerender()},
+  toggleK(k){const w=ui.wiz;if(k==='tidak_ada'){w.keluhan=w.keluhan.includes(k)?[]:['tidak_ada']}else{w.keluhan=w.keluhan.filter(x=>x!=='tidak_ada');w.keluhan=w.keluhan.includes(k)?w.keluhan.filter(x=>x!==k):w.keluhan.concat(k)}delete w.errs.keluhan;rerender()},
+  cariKode(){const w=ui.wiz;const k=(w.kode||'').trim();if(!k){w.errs.kode='Isi kode pasien terlebih dahulu.';return rerender()}
+    const p=S.patients[k];if(p){const last=S.screenings.filter(s=>s.kode===k&&s.status!=='draft').sort((a,b)=>b.created-a.created)[0];w.tahun=p.tahun;w.jk=p.jk;w.found=last?{kode:k,last}:null;if(!last)w.found=false}else w.found=false;rerender()},
+  step1(mode){
+    const w=ui.wiz;const e={};const yr=new Date().getFullYear();
+    w.kode=(w.kode||'').trim();
+    if(!w.kode)e.kode='Kode pasien wajib diisi.';else if(!/^[A-Za-z0-9-]{1,30}$/.test(w.kode))e.kode='Maks. 30 karakter: huruf, angka, dan tanda hubung saja.';
+    if(!w.tahun||+w.tahun<1900||+w.tahun>yr)e.tahun='Tahun lahir 1900 sampai '+yr+'.';
+    if(!w.jk)e.jk='Pilih jenis kelamin.';
+    if(!w.dm)e.dm='Pilih status diabetes.';
+    if(w.dm==='ya'&&(w.lama===''||+w.lama<0||+w.lama>80))e.lama='Isi lama DM (0–80 tahun).';
+    if(w.gula!==''&&(+w.gula<20||+w.gula>1000))e.gula='Gula darah 20–1000 mg/dL.';
+    if(!w.keluhan.length)e.keluhan='Pilih minimal satu keluhan, atau “Tidak ada keluhan mata”.';
+    w.errs=e;if(Object.keys(e).length){toast('Periksa kembali isian yang ditandai merah.');return rerender()}
+    const pat=S.patients[w.kode];if(!pat)S.patients[w.kode]={kode:w.kode,tahun:+w.tahun,jk:w.jk};else{pat.tahun=+w.tahun;pat.jk=w.jk}
+    let s=w.id?S.screenings.find(x=>x.id===w.id):null;
+    const data={kode:w.kode,tahun:+w.tahun,jk:w.jk,dm:w.dm,lama:w.dm==='ya'?+w.lama:null,gula:w.gula===''?null:+w.gula,jg:w.gula===''?null:w.jg,keluhan:w.keluhan.slice(),catatan:w.catatan};
+    if(!s){s=Object.assign({id:uid('s'),created:Date.now(),by:me().id,status:'draft',images:{},results:{}},data);S.screenings.push(s);w.id=s.id;addLog('SCREENING_DIBUAT','Pasien: '+w.kode)}else Object.assign(s,data);
+    if(mode==='draft'){toast('Draft tersimpan.');ui.wiz=null;location.hash='#/queue';render()}else{location.hash='#/new/2';render()}
+  },
+  pick(side,file){
+    if(!file)return;const ok=/^image\/(jpeg|png)$/.test(file.type);
+    if(!ok){toast('Format tidak didukung (HTTP 415): gunakan JPEG atau PNG.');return}
+    if(file.size>10*1024*1024){toast('Ukuran berkas melebihi 10 MB (HTTP 413).');return}
+    const url=URL.createObjectURL(file);const img=new Image();
+    img.onload=()=>{ui.wiz.images[side]={src:url,name:file.name,w:img.naturalWidth,h:img.naturalHeight,size:file.size};rerender()};
+    img.onerror=()=>toast('Berkas bukan gambar yang valid.');img.src=url},
+  sample(side){ui.wiz.images[side]={src:fundusImg(hashStr(ui.wiz.kode+side+Date.now()%9973)),name:'contoh_sintetis_'+side+'.jpg',w:420,h:420,size:32000,synthetic:true};rerender()},
+  rmImg(side){delete ui.wiz.images[side];rerender()},
+  analyze(){
+    ui.anPct=0;ui.anErr=false;clearInterval(ui.anTimer);anOverlay(0,0,false);const w=ui.wiz;
+    ui.anTimer=setInterval(()=>{ui.anPct+=100/36;
+      if(w.fail&&ui.anPct>=62){clearInterval(ui.anTimer);ui.anPct=62;addLog('ANALISIS_GAGAL','Pasien: '+w.kode,'gagal');anOverlay(62,2,true);return}
+      if(ui.anPct>=100){clearInterval(ui.anTimer);App.finishAnalysis();return}anOverlay(ui.anPct,0,false)},100)},
+  abort(){clearInterval(ui.anTimer);$('#portal').innerHTML='';addLog('ANALISIS_DIBATALKAN','Pasien: '+ui.wiz.kode,'gagal');toast('Analisis dibatalkan. Tidak ada hasil yang disimpan.')},
+  closeAn(){$('#portal').innerHTML=''},
+  retry(){ui.wiz.fail=false;App.analyze()},
+  finishAnalysis(){
+    const w=ui.wiz;const s=S.screenings.find(x=>x.id===w.id);
+    s.images={};s.results={};
+    Object.keys(w.images).forEach(side=>{const im=w.images[side];s.images[side]=im;s.results[side]=fakeAI(w.kode+side+im.name+im.size,{kelas:w.force});});
+    s.triase=triage(s,S.faskes.ambang);s.status='menunggu_dokter';
+    addLog('FOTO_DIUNGGAH','Pasien: '+w.kode);addLog('ANALISIS_SELESAI','Pasien: '+w.kode);
+    $('#portal').innerHTML='';const id=s.id;ui.wiz=null;ui.rv=null;ui.hm=false;ui.eye=Object.keys(s.images)[0];location.hash='#/screening/'+id;render();toast('Analisis selesai — level otomatis: '+LVL[s.triase.level]+'.')},
+  /* ---- ringkasan & verifikasi */
+  eye(sd){ui.eye=sd;rerender()},hm(v){ui.hm=v;rerender()},
+  rv(k,v){const s=S.screenings.find(x=>x.id===ui.rv.id);ui.rv[k]=v;
+    if(k==='keputusan'&&v==='setuju'){ui.rv.final=s.triase.level;ui.rv.rek=REK_DEF[s.triase.level]}
+    if(k==='final'){ui.rv.rek=REK_DEF[v]}if(k==='rek'&&v==='pantau_rutin')ui.rv.rs='';ui.rv.err='';rerender()},
+  saveReview(){
+    const rv=ui.rv;const s=S.screenings.find(x=>x.id===rv.id);const auto=s.triase.level;
+    if(rv.keputusan==='ubah'&&rv.final===auto){rv.err='Pilih level final yang berbeda dari level otomatis, atau pilih “Setuju”.';return rerender()}
+    if(rv.final!==auto&&!rv.catatan.trim()){rv.err='Catatan alasan perubahan level wajib diisi.';return rerender()}
+    if(rv.rek!=='pantau_rutin'&&!rv.rs){rv.err='Pilih RS tujuan rujukan.';return rerender()}
+    s.review={keputusan:rv.keputusan,final:rv.final,rek:rv.rek,rs:rv.rs,catatan:rv.catatan.trim(),by:me().id,at:Date.now()};s.status='selesai';
+    addLog('VERIFIKASI_DOKTER','Pasien: '+s.kode);ui.rv=null;toast('Verifikasi tersimpan. Surat rujukan kini tersedia.');rerender()},
+  printLetter(id){const s=S.screenings.find(x=>x.id===id);addLog('CETAK_PDF','Pasien: '+s.kode);window.print()},
+  /* ---- profil */
+  saveProfile(){const u=me();const n=($('#pf_nama').value||'').trim();if(!n){$('#pf_err').textContent='Nama wajib diisi.';return}
+    u.nama=n;if($('#pf_str'))u.str=$('#pf_str').value.trim();addLog('UBAH_PROFIL','User '+u.email.split('@')[0]);toast('Profil diperbarui.');rerender()},
+  pwCheck(){const a=$('#pw0').value,b=$('#pw1').value;const c=(ok,t)=>(ok?'<span style="color:#0f766e">✔ ':'○ ')+t+(ok?'</span>':'');
+    $('#pwc').innerHTML=c(b.length>=8,'Minimal 8 karakter')+'<br>'+c(/[A-Za-z]/.test(b)&&/\d/.test(b),'Mengandung kombinasi huruf dan angka')+'<br>'+c(b.length>0&&b!==a,'Berbeda dari kata sandi lama')},
+  savePass(){const u=me();const a=$('#pw0').value,b=$('#pw1').value,c=$('#pw2').value;const er=t=>{$('#pw_err').textContent=t};
+    if(a!==u.pass)return er('Kata sandi lama salah.');if(!okPass(b))return er('Kata sandi baru minimal 8 karakter, kombinasi huruf dan angka.');
+    if(b===a)return er('Kata sandi baru harus berbeda dari yang lama.');if(b!==c)return er('Konfirmasi kata sandi tidak sama.');
+    u.pass=b;addLog('UBAH_PASSWORD','User '+u.email.split('@')[0]);toast('Kata sandi diperbarui.');rerender()},
+  /* ---- admin */
+  adminTab(t){ui.adminTab=t;render()},
+  adminFilter(){ui.adminQ=$('#aq').value.trim();ui.adminRole=$('#ar').value;render()},
+  userModal(id){userModal(id)},closeModal(){$('#portal').innerHTML=''},
+  saveUser(id){
+    const v=x=>$('#'+x)?$('#'+x).value.trim():'';const er=t=>{$('#um_err').textContent=t};
+    const nama=v('um_nama'),role=v('um_role');if(!nama)return er('Nama wajib diisi.');
+    if(id){const u=userById(id);
+      if(u.role==='admin'&&role!=='admin'&&u.status==='aktif'&&S.users.filter(x=>x.role==='admin'&&x.status==='aktif').length<=1)return er('Admin aktif terakhir tidak dapat diubah rolenya (FR-ADM-04).');
+      u.nama=nama;u.role=role;
+    }else{const em=v('um_email').toLowerCase();if(!/^\S+@\S+\.\S+$/.test(em))return er('Format email tidak valid.');
+      if(S.users.some(x=>x.email.toLowerCase()===em))return er('Email sudah terdaftar (HTTP 409).');
+      const p=v('um_pass');if(!okPass(p))return er('Kata sandi sementara minimal 8 karakter, kombinasi huruf dan angka.');
+      S.users.push({id:uid('u'),nama,email:em,pass:p,role,status:'aktif',str:''})}
+    addLog('KELOLA_AKUN','User '+(id?userById(id).email:v('um_email')).split('@')[0]);$('#portal').innerHTML='';toast('Akun disimpan.');rerender()},
+  toggleUser(id){const u=userById(id);
+    if(u.status==='aktif'&&u.role==='admin'&&S.users.filter(x=>x.role==='admin'&&x.status==='aktif').length<=1)return toast('Admin aktif terakhir tidak dapat dinonaktifkan (FR-ADM-04).');
+    u.status=u.status==='aktif'?'nonaktif':'aktif';addLog('KELOLA_AKUN','User '+u.email.split('@')[0]);toast('Akun '+u.nama+' kini '+u.status+'.');rerender()},
+  resetPass(id){const u=userById(id);u.pass='Temp1234';addLog('KELOLA_AKUN','Reset sandi '+u.email.split('@')[0]);toast('Kata sandi sementara untuk '+u.nama+': Temp1234')},
+  saveFaskes(){const v=x=>$('#'+x).value.trim();const nama=v('fk_nama');if(!nama){$('#fk_err').textContent='Nama Faskes wajib diisi.';return}
+    S.faskes={nama,jenis:$('#fk_jenis').value,alamat:v('fk_alamat'),rs:$('#fk_rs').value.split('\n').map(x=>x.trim()).filter(Boolean),ambang:+$('#fk_amb').value,tz:$('#fk_tz').value};
+    addLog('UBAH_PENGATURAN','Faskes Config');toast('Pengaturan Faskes disimpan.');rerender()},
+  /* ---- log */
+  logFilter(){ui.lf={rng:$('#lrng').value,user:$('#luser').value,aksi:$('#laksi').value,hasil:$('#lhasil').value};ui.lPage=1;render()},
+  logReset(){ui.lf={rng:'all',user:'',aksi:'',hasil:''};ui.lPage=1;render()},lPage(p){ui.lPage=p;render()}
+};
+window.App=App;
+S=seedState();
+window.addEventListener('hashchange',render);
+if(typeof document!=='undefined'&&document.getElementById('app'))render();
+</script>
+</body>
+</html>
