@@ -1,6 +1,6 @@
 {
   "project": "Iris Vision",
-  "backbone": "resnet50",
+  "backbone": "mobilenet_v2",
   "weights_init": "IMAGENET1K_V2",
   "num_classes": 5,
   "classes": [
@@ -48,11 +48,11 @@
     ]
   },
   "training_summary": {
-    "best_epoch": 14,
+    "best_epoch": 13,
     "best_phase": "phase2_finetune",
-    "best_val_f1_macro": 0.9528,
-    "best_val_accuracy": 0.9443,
-    "best_val_loss": 0.3917,
+    "best_val_f1_macro": 0.9427,
+    "best_val_accuracy": 0.9307,
+    "best_val_loss": 0.4173,
     "warmup_epochs": 4,
     "finetune_epochs": 16,
     "label_smoothing": 0.05,

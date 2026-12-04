@@ -115,7 +115,7 @@ async def lifespan(app: FastAPI):
             model(dummy)
         print(
             f"[INFO] Layer 2 Main Model Loaded: {active_ckpt.name} "
-            f"({config.get('backbone', 'resnet50')}, classes={app_state['model_classes']}) "
+            f"({config.get('backbone', 'mobilenet_v2')}, classes={app_state['model_classes']}) "
             f"on {device} | Confidence Threshold: {CONFIDENCE_THRESHOLD * 100:.0f}%"
         )
 
@@ -151,7 +151,7 @@ app.add_middleware(
 class HealthResponse(BaseModel):
     status: str = Field(..., examples=["healthy"])
     model_name: str = Field(..., examples=["ai_sentinel_5class_best.pth"])
-    backbone: str = Field(..., examples=["resnet50"])
+    backbone: str = Field(..., examples=["mobilenet_v2"])
     device: str = Field(..., examples=["cuda"])
     gpu_name: Optional[str] = Field(None, examples=["NVIDIA GeForce RTX 3050 6GB Laptop GPU"])
     gpu_memory_allocated_mb: Optional[float] = Field(None, examples=[42.5])
@@ -305,7 +305,7 @@ def health_check() -> HealthResponse:
     return HealthResponse(
         status="healthy" if app_state["model"] is not None else "degraded",
         model_name=model_path.name,
-        backbone=app_state["config"].get("backbone", "resnet50"),
+        backbone=app_state["config"].get("backbone", "mobilenet_v2"),
         device=str(device) if device else "unknown",
         gpu_name=gpu_name,
         gpu_memory_allocated_mb=mem_mb,
@@ -363,9 +363,9 @@ async def predict_ocular_disease(
 
         if gatekeeper_eye_score < GATEKEEPER_EYE_THRESHOLD:
             elapsed_ms = round((time.time() - t0) * 1000.0, 2)
-            msg = "Gambar ditolak oleh Gatekeeper: Citra yang diunggah bukan foto pemeriksaan mata/fundus."
+            msg = "Gambar ditolak oleh Gatekeeper: Citra yang diunggah bukan foto fundus retina."
             return JSONResponse(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 content={
                     "status": "rejected_ood",
                     "rejected_by": "layer1_gatekeeper",
@@ -398,10 +398,10 @@ async def predict_ocular_disease(
             elapsed_ms = round((time.time() - t0) * 1000.0, 2)
             msg = (
                 "Gambar ditolak oleh Model Utama: Citra tidak memenuhi kriteria "
-                "foto fundus retina atau pemeriksaan lensa mata."
+                "foto fundus retina yang valid."
             )
             return JSONResponse(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 content={
                     "status": "rejected_ood",
                     "rejected_by": "layer2_5class_non_fundus",
@@ -513,12 +513,12 @@ def serve_dashboard() -> str:
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 mt-8">
       <div class="lg:col-span-5 space-y-6">
         <div class="bg-slate-900/70 rounded-2xl p-6 border border-slate-800 shadow-xl">
-          <h2 class="text-base font-bold text-white mb-4">📥 Upload Ocular Image</h2>
+          <h2 class="text-base font-bold text-white mb-4">📥 Upload Retinal Fundus Image</h2>
           <div id="drop-zone" class="border-2 border-dashed border-slate-700 rounded-xl p-6 text-center cursor-pointer hover:border-slate-500 transition-all bg-slate-950/50">
             <input type="file" id="file-input" accept="image/jpeg,image/png" class="hidden">
             <div id="drop-placeholder" class="space-y-2 py-4">
               <div class="text-3xl">📸</div>
-              <p class="text-sm font-medium text-slate-200">Drag &amp; drop fundus or eye photo</p>
+              <p class="text-sm font-medium text-slate-200">Drag &amp; drop retinal fundus image</p>
               <p class="text-xs text-slate-400">or click to browse (JPEG, PNG &ge; 224&times;224 px)</p>
             </div>
             <img id="image-preview" class="hidden max-h-64 mx-auto rounded-lg border border-slate-700 object-cover" alt="Preview">

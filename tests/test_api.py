@@ -1,13 +1,14 @@
 """Automated API test suite for AI Sentinel (Iris Vision) FastAPI backend.
 
-Tests:
-1. GET /health (server status, model metadata, GPU/CPU compute state, 80% threshold)
-2. GET / (interactive HTML diagnostic dashboard)
-3. POST /api/v1/predict across 1 test sample from each of the 4 classes:
+Tests (auto-discovered by pytest and executable directly via `python tests/test_api.py`):
+1. GET /health (server status, production MobileNetV2 5-class model metadata,
+   Layer-1 Gatekeeper & OOD defense state, GPU/CPU compute state, 90% threshold).
+2. GET / (interactive HTML diagnostic dashboard).
+3. POST /api/v1/predict across 1 test fundus sample from each of the 4 ocular classes:
    (cataract, diabetic_retinopathy, glaucoma, normal)
-   validating Softmax probabilities, Laplacian blur check, 80% threshold logic,
-   and Base64 Grad-CAM output.
-4. Negative tests: empty upload, invalid extension, and corrupt image bytes.
+   validating Gatekeeper eye score, renormalized 4-class Softmax probabilities,
+   Laplacian blur check, 90% confidence threshold logic, and Base64 Grad-CAM output.
+4. Negative tests: empty upload, invalid extension, and corrupt image bytes (HTTP 400).
 """
 
 import base64
@@ -23,11 +24,18 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from app.main import app
-from src.config import CLASSES, CLEAN_MANIFEST_CSV, CONFIDENCE_THRESHOLD, DATASET_DIR
+from src.config import (
+    CLASSES,
+    CLASSES_5,
+    CLEAN_MANIFEST_CSV,
+    CONFIDENCE_THRESHOLD,
+    DATASET_DIR,
+    GATEKEEPER_EYE_THRESHOLD,
+)
 
 
 def get_one_test_image_per_class() -> dict[str, Path]:
-    """Select one unseen test image for each of the 4 ocular disease classes."""
+    """Select one unseen test fundus image for each of the 4 ocular disease classes."""
     samples: dict[str, Path] = {}
 
     if CLEAN_MANIFEST_CSV.exists():
@@ -50,7 +58,7 @@ def get_one_test_image_per_class() -> dict[str, Path]:
     return samples
 
 
-def run_api_tests() -> None:
+def test_api_end_to_end() -> None:
     """Execute end-to-end API tests using FastAPI TestClient."""
     print("=" * 84)
     print("AI SENTINEL (IRIS VISION) - FASTAPI ENDPOINT TEST SUITE")
@@ -64,8 +72,12 @@ def run_api_tests() -> None:
         print(f"[PASS] GET /health -> {health_data}")
         assert health_data["status"] == "healthy"
         assert health_data["model_loaded"] is True
-        assert health_data["confidence_threshold"] == CONFIDENCE_THRESHOLD
+        assert health_data["gatekeeper_loaded"] is True
+        assert health_data["ood_defense_enabled"] is True
+        assert health_data["backbone"] == "mobilenet_v2"
+        assert health_data["confidence_threshold"] == CONFIDENCE_THRESHOLD == 0.90
         assert health_data["classes"] == CLASSES
+        assert health_data["model_classes"] == CLASSES_5
 
         # 2. Dashboard Endpoint
         ui_resp = client.get("/")
@@ -73,7 +85,7 @@ def run_api_tests() -> None:
         assert "AI Sentinel" in ui_resp.text
         print("[PASS] GET / -> HTML Diagnostic Dashboard served cleanly.")
 
-        # 3. Predict Endpoint across 4 classes
+        # 3. Predict Endpoint across 4 fundus classes
         samples = get_one_test_image_per_class()
         print(
             f"\n--- Testing POST /api/v1/predict "
@@ -104,6 +116,8 @@ def run_api_tests() -> None:
             assert data["confidence_threshold"] == CONFIDENCE_THRESHOLD
             assert data["is_confident"] == (data["confidence"] >= CONFIDENCE_THRESHOLD)
             assert data["diagnosis_status"] == ("confident" if data["is_confident"] else "uncertain")
+            assert data["gatekeeper_eye_score"] is not None
+            assert data["gatekeeper_eye_score"] >= GATEKEEPER_EYE_THRESHOLD
 
             probs = data["probabilities"]
             assert set(probs.keys()) == set(CLASSES)
@@ -149,6 +163,8 @@ def run_api_tests() -> None:
     print("=" * 84)
 
 
-if __name__ == "__main__":
-    run_api_tests()
+run_api_tests = test_api_end_to_end
 
+
+if __name__ == "__main__":
+    test_api_end_to_end()
