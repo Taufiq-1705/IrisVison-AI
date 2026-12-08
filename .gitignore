@@ -50,13 +50,24 @@ outputs/mobilenetv2_5class/
 outputs/resnet50_5class/
 
 # ==============================================================================
-# Environment, IDE, & OS Artifacts
+# Frontend (Node / Vite)
+# ==============================================================================
+node_modules/
+dist/
+.vite/
+*.local
+
+# ==============================================================================
+# Environment, IDE, Office Locks, & OS Artifacts
 # ==============================================================================
 .env
 .env.*
 .vscode/
 .idea/
 *.log
+~$*.docx
+~$*.xlsx
+~$*.pptx
 Thumbs.db
 Desktop.ini
 .DS_Store
