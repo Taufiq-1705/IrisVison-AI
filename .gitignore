@@ -48,6 +48,9 @@ outputs/mobilenetv2_dataset2_updated/
 outputs/resnet50_dataset2_updated/
 outputs/mobilenetv2_5class/
 outputs/resnet50_5class/
+experiments/tuning_runs/
+!outputs/tuning_results.csv
+!outputs/tuning_summary.md
 
 # ==============================================================================
 # Frontend (Node / Vite)
@@ -62,6 +65,7 @@ dist/
 # ==============================================================================
 .env
 .env.*
+.agents/skills/
 .vscode/
 .idea/
 *.log
