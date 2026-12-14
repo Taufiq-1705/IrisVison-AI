@@ -1,0 +1,268 @@
+{
+  "project": "AI Sentinel - Iris Vision 5-Class Fundus Hyperparameter Tuning",
+  "version": "1.0.0",
+  "seed": 42,
+  "domain": "100_percent_retinal_fundus_5class",
+  "classes_5": [
+    "cataract",
+    "diabetic_retinopathy",
+    "glaucoma",
+    "non_fundus",
+    "normal"
+  ],
+  "medical_classes": [
+    "cataract",
+    "diabetic_retinopathy",
+    "glaucoma",
+    "normal"
+  ],
+  "ood_class": "non_fundus",
+  "production_thresholds": {
+    "confidence_threshold": 0.90,
+    "l2_non_fundus_threshold": 0.40,
+    "gatekeeper_eye_threshold": 0.65
+  },
+  "hardware": {
+    "target_gpu": "NVIDIA GeForce RTX 3050 6GB Laptop GPU",
+    "use_amp": true,
+    "effective_batch_size": 32,
+    "min_batch_size": 4,
+    "max_oom_retries": 2,
+    "num_workers": 0,
+    "pin_memory": true,
+    "preload_in_memory": true,
+    "early_stopping_patience": 7,
+    "early_stopping_metric": "val_macro_f1"
+  },
+  "defaults": {
+    "backbone": "mobilenet_v2",
+    "total_epochs": 18,
+    "image_size": 224,
+    "batch_size": 32,
+    "grad_accum_steps": 1,
+    "preprocess_mode": "roi_only",
+    "unfreeze_mode": "two_phase_full",
+    "unfreeze_fraction": 1.0,
+    "freeze_epochs": 3,
+    "warmup_epochs": 1,
+    "warmup_lr": 0.001,
+    "backbone_lr": 0.0001,
+    "head_lr": 0.0003,
+    "scheduler": "cosine_warmup",
+    "loss_type": "ce",
+    "label_smoothing": 0.05,
+    "focal_gamma": 2.0,
+    "use_class_weights": true,
+    "head_dropout": [0.35, 0.25],
+    "weight_decay": 0.0001,
+    "aug_mode": "standard",
+    "jpeg_quality_range": [60, 95],
+    "use_tta": false,
+    "use_temp_scaling": false
+  },
+  "stages": [
+    {
+      "stage": 1,
+      "name": "Stage 1 - Fundus Resolution & Preprocessing (MobileNetV2)",
+      "selection_metric": "val_macro_f1",
+      "experiments": [
+        {
+          "exp_id": "S1_base_224_roi",
+          "stage": 1,
+          "description": "Baseline control: 224x224 + uniform fundus ROI crop only",
+          "overrides": {
+            "image_size": 224,
+            "batch_size": 32,
+            "grad_accum_steps": 1,
+            "preprocess_mode": "roi_only"
+          }
+        },
+        {
+          "exp_id": "S1_res256_roi",
+          "stage": 1,
+          "description": "Resolution 256x256 + uniform fundus ROI crop only",
+          "overrides": {
+            "image_size": 256,
+            "batch_size": 32,
+            "grad_accum_steps": 1,
+            "preprocess_mode": "roi_only"
+          }
+        },
+        {
+          "exp_id": "S1_res300_roi",
+          "stage": 1,
+          "description": "Resolution 300x300 + uniform fundus ROI crop (batch=16, accum=2)",
+          "overrides": {
+            "image_size": 300,
+            "batch_size": 16,
+            "grad_accum_steps": 2,
+            "preprocess_mode": "roi_only"
+          }
+        },
+        {
+          "exp_id": "S1_clahe_lab",
+          "stage": 1,
+          "description": "Best Stage-1 resolution (or 256) + LAB L-channel CLAHE",
+          "inherit_resolution_from": [
+            "S1_base_224_roi",
+            "S1_res256_roi",
+            "S1_res300_roi"
+          ],
+          "fallback_image_size": 256,
+          "overrides": {
+            "preprocess_mode": "roi_clahe_lab"
+          }
+        },
+        {
+          "exp_id": "S1_bengraham",
+          "stage": 1,
+          "description": "Best Stage-1 resolution (or 256) + Ben Graham local color subtraction",
+          "inherit_resolution_from": [
+            "S1_base_224_roi",
+            "S1_res256_roi",
+            "S1_res300_roi"
+          ],
+          "fallback_image_size": 256,
+          "overrides": {
+            "preprocess_mode": "roi_bengraham"
+          }
+        }
+      ]
+    },
+    {
+      "stage": 2,
+      "name": "Stage 2 - Unfreezing Strategy, Differential LR & Scheduler (MobileNetV2)",
+      "inherit_from_stage": 1,
+      "selection_metric": "val_macro_f1",
+      "experiments": [
+        {
+          "exp_id": "S2_unfreeze30_diffLR_cosine",
+          "stage": 2,
+          "description": "Unfreeze last 30% backbone blocks, diff LR (1e-4 / 1e-3), CosineAnnealingLR + warmup",
+          "overrides": {
+            "unfreeze_mode": "partial",
+            "unfreeze_fraction": 0.30,
+            "freeze_epochs": 0,
+            "warmup_epochs": 2,
+            "backbone_lr": 0.0001,
+            "head_lr": 0.001,
+            "scheduler": "cosine_warmup"
+          }
+        },
+        {
+          "exp_id": "S2_unfreeze50_diffLR_cosine",
+          "stage": 2,
+          "description": "Unfreeze last 50% backbone blocks, diff LR (5e-5 / 5e-4), CosineAnnealingLR + warmup",
+          "overrides": {
+            "unfreeze_mode": "partial",
+            "unfreeze_fraction": 0.50,
+            "freeze_epochs": 0,
+            "warmup_epochs": 2,
+            "backbone_lr": 0.00005,
+            "head_lr": 0.0005,
+            "scheduler": "cosine_warmup"
+          }
+        },
+        {
+          "exp_id": "S2_full_2phase_onecycle",
+          "stage": 2,
+          "description": "2-phase training (freeze head 3 epochs -> full unfreeze) with OneCycleLR",
+          "overrides": {
+            "unfreeze_mode": "two_phase_full",
+            "unfreeze_fraction": 1.0,
+            "freeze_epochs": 3,
+            "warmup_lr": 0.001,
+            "backbone_lr": 0.0001,
+            "head_lr": 0.0005,
+            "scheduler": "onecycle"
+          }
+        }
+      ]
+    },
+    {
+      "stage": 3,
+      "name": "Stage 3 - Loss Function, Regularization & Fundus Augmentation (MobileNetV2)",
+      "inherit_from_stage": 2,
+      "selection_metric": "val_macro_f1",
+      "experiments": [
+        {
+          "exp_id": "S3_ce_ls01_drop03",
+          "stage": 3,
+          "description": "CrossEntropy + Label Smoothing 0.10 + Dropout 0.30 + Weight Decay 1e-2",
+          "overrides": {
+            "loss_type": "ce",
+            "label_smoothing": 0.10,
+            "head_dropout": [0.30, 0.30],
+            "weight_decay": 0.01
+          }
+        },
+        {
+          "exp_id": "S3_focal_weighted",
+          "stage": 3,
+          "description": "Class-Weighted Focal Loss (gamma=2.0) to boost difficult class recall",
+          "overrides": {
+            "loss_type": "focal",
+            "focal_gamma": 2.0,
+            "label_smoothing": 0.0,
+            "use_class_weights": true
+          }
+        },
+        {
+          "exp_id": "S3_fundus_aug_jpeg",
+          "stage": 3,
+          "description": "Full 360 rotation + H/V flip + mild jitter + Random JPEG compression (Q60-Q95)",
+          "overrides": {
+            "aug_mode": "fundus_jpeg",
+            "jpeg_quality_range": [60, 95]
+          }
+        }
+      ]
+    },
+    {
+      "stage": 4,
+      "name": "Stage 4 - Post-Processing & Probability Calibration (No Retraining)",
+      "inherit_from_stage": 3,
+      "selection_metric": "val_macro_f1",
+      "experiments": [
+        {
+          "exp_id": "S4_tta_eval",
+          "stage": 4,
+          "eval_only": true,
+          "description": "5-View Test-Time Augmentation (orig + hflip + vflip + rot90 + rot270) vs non-TTA",
+          "overrides": {
+            "use_tta": true,
+            "use_temp_scaling": false
+          }
+        },
+        {
+          "exp_id": "S4_temp_scaling",
+          "stage": 4,
+          "eval_only": true,
+          "description": "Temperature Scaling fitted on validation logits (with best TTA mode) for ECE & 90% OOD threshold check",
+          "overrides": {
+            "use_tta": "auto_best",
+            "use_temp_scaling": true
+          }
+        }
+      ]
+    },
+    {
+      "stage": 5,
+      "name": "Stage 5 - Fair Head-to-Head Benchmark: MobileNetV2 Winner vs ResNet-50",
+      "inherit_from_stage": 3,
+      "selection_metric": "val_macro_f1",
+      "experiments": [
+        {
+          "exp_id": "S5_resnet50_winner",
+          "stage": 5,
+          "description": "Train ResNet-50 5-Class with MobileNetV2 winning hyperparameters + Stage 4 calibration & McNemar test",
+          "overrides": {
+            "backbone": "resnet50",
+            "batch_size": 16,
+            "grad_accum_steps": 2
+          }
+        }
+      ]
+    }
+  ]
+}
