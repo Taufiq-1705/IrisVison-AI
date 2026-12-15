@@ -1,0 +1,12 @@
+# Minimal CPU Production Dependencies for Railway (Linux x86_64)
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+torch
+torchvision
+opencv-python-headless
+pillow
+numpy
+fastapi
+uvicorn[standard]
+python-multipart
+pydantic
