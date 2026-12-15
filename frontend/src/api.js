@@ -15,14 +15,14 @@ export class ApiError extends Error {
 }
 
 /** api('/api/screenings', {method:'POST', json:{...}})  |  {form: FormData}  |  {raw:true} untuk Response mentah */
-export async function api(path, { method = 'GET', json, form, raw } = {}) {
+export async function api(path, { method = 'GET', json, form, raw, signal } = {}) {
   const headers = {}
   const t = getToken()
   if (t) headers.Authorization = `Bearer ${t}`
   let body
   if (json !== undefined) { headers['Content-Type'] = 'application/json'; body = JSON.stringify(json) }
   if (form) body = form
-  const res = await fetch(path, { method, headers, body })
+  const res = await fetch(path, { method, headers, body, signal })
   if (res.status === 401 && t) { setToken(null); window.dispatchEvent(new Event('iris:unauth')) }
   if (!res.ok) {
     let data = null
@@ -38,4 +38,12 @@ export async function api(path, { method = 'GET', json, form, raw } = {}) {
 export async function fetchBlobUrl(path) {
   const res = await api(path, { raw: true })
   return URL.createObjectURL(await res.blob())
+}
+
+/** Ambil berkas (PDF/CSV) dengan token lalu picu unduhan atau buka di tab baru. */
+export async function downloadFile(path, filename) {
+  const res = await api(path, { raw: true })
+  const url = URL.createObjectURL(await res.blob())
+  const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 5000)
 }
