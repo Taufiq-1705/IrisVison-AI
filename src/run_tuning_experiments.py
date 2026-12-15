@@ -667,6 +667,7 @@ def save_experiment_curves(history: List[dict], best_epoch: int, out_png: Path, 
 CSV_COLUMNS = [
     "exp_id",
     "stage",
+    "donor_exp_id",
     "status",
     "backbone",
     "image_size",
@@ -708,6 +709,40 @@ CSV_COLUMNS = [
     "source_checkpoint",
     "updated_at",
 ]
+
+S1_RESOLUTION_EXP_IDS: Tuple[str, ...] = (
+    "S1_base_224_roi",
+    "S1_res256_roi",
+    "S1_res300_roi",
+)
+
+INHERITABLE_HPARAM_KEYS: Tuple[str, ...] = (
+    "image_size",
+    "preprocess_mode",
+    "unfreeze_mode",
+    "unfreeze_fraction",
+    "freeze_epochs",
+    "warmup_epochs",
+    "warmup_lr",
+    "backbone_lr",
+    "head_lr",
+    "scheduler",
+    "loss_type",
+    "label_smoothing",
+    "focal_gamma",
+    "use_class_weights",
+    "head_dropout",
+    "weight_decay",
+    "aug_mode",
+    "jpeg_quality_range",
+)
+
+STALE_CHECK_HPARAM_KEYS: Tuple[str, ...] = (
+    "backbone",
+    *INHERITABLE_HPARAM_KEYS,
+    "use_tta",
+    "use_temp_scaling",
+)
 
 
 def load_or_init_state(state_path: Path, all_exp_specs: List[dict]) -> dict:
@@ -780,53 +815,225 @@ def pick_best_experiment(
     return completed[0]
 
 
+def _verify_candidates_completed(
+    candidate_ids: List[str],
+    state: dict,
+    context_label: str,
+    allow_partial: bool = False,
+) -> None:
+    """Ensure all prerequisite candidate runs finished before selecting a stage winner."""
+    if allow_partial:
+        return
+    missing = [
+        eid
+        for eid in candidate_ids
+        if state.get("experiments", {}).get(eid, {}).get("status") != "COMPLETED"
+    ]
+    if missing:
+        raise RuntimeError(
+            f"{context_label} requires all upstream candidates to be COMPLETED first; "
+            f"missing/incomplete: {missing}"
+        )
+
+
+def select_s1_resolution_winner(
+    state: dict,
+    resolution_exp_ids: Optional[List[str]] = None,
+    allow_partial: bool = False,
+) -> Optional[dict]:
+    """Argmax `val_macro_f1` over ALL 3 Stage-1 resolution runs (`224`, `256`, `300`)."""
+    candidates = list(resolution_exp_ids) if resolution_exp_ids else list(S1_RESOLUTION_EXP_IDS)
+    # Guarantee `S1_base_224_roi`, `S1_res256_roi`, `S1_res300_roi` are all included
+    for req_id in S1_RESOLUTION_EXP_IDS:
+        if req_id not in candidates and req_id in state.get("experiments", {}):
+            candidates.insert(0, req_id)
+    _verify_candidates_completed(
+        candidates, state, "Stage-1 3-way resolution selection", allow_partial=allow_partial
+    )
+    return pick_best_experiment(candidates, state)
+
+
+def select_stage1_winner(
+    state: dict,
+    stage_exp_ids: Dict[int, List[str]],
+    allow_partial: bool = False,
+) -> Optional[dict]:
+    """Argmax `val_macro_f1` over ALL 5 Stage-1 runs (including `roi_only`, `clahe`, `bengraham`)."""
+    candidates = list(stage_exp_ids.get(1, []))
+    _verify_candidates_completed(
+        candidates, state, "Stage-1 -> Stage-2 5-way winner selection", allow_partial=allow_partial
+    )
+    return pick_best_experiment(candidates, state)
+
+
+def select_stage1_2_winner(
+    state: dict,
+    stage_exp_ids: Dict[int, List[str]],
+    allow_partial: bool = False,
+) -> Optional[dict]:
+    """Cumulative monotonic argmax `val_macro_f1` over `Stage 1 U Stage 2` for Stage 3."""
+    candidates = list(stage_exp_ids.get(1, [])) + list(stage_exp_ids.get(2, []))
+    _verify_candidates_completed(
+        candidates, state, "Stage 1-2 -> Stage 3 cumulative winner selection", allow_partial=allow_partial
+    )
+    return pick_best_experiment(candidates, state)
+
+
+def select_mobilenetv2_winner(
+    state: dict,
+    stage_exp_ids: Dict[int, List[str]],
+    allow_partial: bool = False,
+) -> Optional[dict]:
+    """Select the SINGLE highest `val_macro_f1` MobileNetV2 run across ALL Stage 1-3 (`S1_*`, `S2_*`, `S3_*`).
+
+    Used identically by Stage 4 (`S4_tta_eval`, `S4_temp_scaling`), Stage 5 (`S5_resnet50_winner`),
+    and Table 2 Head-to-Head benchmark so MobileNetV2 vs ResNet-50 is 100% apples-to-apples.
+    """
+    candidates = (
+        list(stage_exp_ids.get(1, []))
+        + list(stage_exp_ids.get(2, []))
+        + list(stage_exp_ids.get(3, []))
+    )
+    _verify_candidates_completed(
+        candidates, state, "Stage 1-3 unified MobileNetV2 winner selection", allow_partial=allow_partial
+    )
+    return pick_best_experiment(candidates, state)
+
+
+def default_batch_and_accum_for(
+    backbone: str,
+    image_size: int,
+    effective_batch_target: int = 32,
+) -> Tuple[int, int]:
+    """Compute VRAM-safe initial `(batch_size, grad_accum_steps)` preserving effective batch size."""
+    bb = backbone.lower().strip()
+    if bb == "resnet50":
+        bs = 8 if image_size >= 300 else 16
+    else:
+        bs = 16 if image_size >= 300 else 32
+    bs = min(bs, max(4, effective_batch_target))
+    accum = max(1, effective_batch_target // bs)
+    return bs, accum
+
+
 def resolve_experiment_config(
     exp_spec: dict,
     defaults: dict,
     state: dict,
     stage_exp_ids: Dict[int, List[str]],
     effective_batch_target: int = 32,
+    allow_partial_prereqs: bool = True,
 ) -> Tuple[dict, Optional[str]]:
-    """Build concrete hyperparameters for `exp_spec`, inheriting prior stage winners automatically."""
+    """Build concrete hyperparameters for `exp_spec`, inheriting prior stage winners deterministically."""
     cfg = copy.deepcopy(defaults)
     donor_exp_id: Optional[str] = None
-
-    # 1. Stage-level winner inheritance (cumulative across Stages 1 -> 2 -> 3 -> 4/5)
     stage_num = int(exp_spec["stage"])
-    if stage_num >= 2:
-        prior_pool: List[str] = []
-        max_prior_stage = 3 if stage_num >= 4 else (stage_num - 1)
-        for s in range(1, max_prior_stage + 1):
-            prior_pool.extend(stage_exp_ids.get(s, []))
-        winner = pick_best_experiment(prior_pool, state)
-        if winner is not None:
-            cfg.update(copy.deepcopy(winner["resolved_config"]))
-            donor_exp_id = winner["exp_id"]
 
-    # 2. Intra-Stage-1 resolution inheritance for `S1_clahe_lab` & `S1_bengraham`
-    if "inherit_resolution_from" in exp_spec:
-        res_winner = pick_best_experiment(list(exp_spec["inherit_resolution_from"]), state)
+    # 1. Stage-level winner inheritance
+    if stage_num == 1 and "inherit_resolution_from" in exp_spec:
+        res_winner = select_s1_resolution_winner(
+            state,
+            resolution_exp_ids=list(exp_spec["inherit_resolution_from"]),
+            allow_partial=allow_partial_prereqs,
+        )
         if res_winner is not None:
-            w_cfg = res_winner["resolved_config"]
-            cfg["image_size"] = int(w_cfg["image_size"])
-            cfg["batch_size"] = int(w_cfg["batch_size"])
-            cfg["grad_accum_steps"] = int(w_cfg["grad_accum_steps"])
+            cfg["image_size"] = int(res_winner["resolved_config"]["image_size"])
+            donor_exp_id = res_winner["exp_id"]
         else:
-            fb_res = int(exp_spec.get("fallback_image_size", 256))
-            cfg["image_size"] = fb_res
-            cfg["batch_size"] = 16 if fb_res >= 300 else 32
-            cfg["grad_accum_steps"] = max(1, effective_batch_target // cfg["batch_size"])
+            cfg["image_size"] = int(exp_spec.get("fallback_image_size", 256))
+    elif stage_num == 2:
+        s1_winner = select_stage1_winner(state, stage_exp_ids, allow_partial=allow_partial_prereqs)
+        if s1_winner is not None:
+            for key in INHERITABLE_HPARAM_KEYS:
+                if key in s1_winner["resolved_config"]:
+                    cfg[key] = copy.deepcopy(s1_winner["resolved_config"][key])
+            donor_exp_id = s1_winner["exp_id"]
+    elif stage_num == 3:
+        s12_winner = select_stage1_2_winner(state, stage_exp_ids, allow_partial=allow_partial_prereqs)
+        if s12_winner is not None:
+            for key in INHERITABLE_HPARAM_KEYS:
+                if key in s12_winner["resolved_config"]:
+                    cfg[key] = copy.deepcopy(s12_winner["resolved_config"][key])
+            donor_exp_id = s12_winner["exp_id"]
+    elif stage_num in (4, 5):
+        mnv2_winner = select_mobilenetv2_winner(state, stage_exp_ids, allow_partial=allow_partial_prereqs)
+        if mnv2_winner is not None:
+            for key in INHERITABLE_HPARAM_KEYS:
+                if key in mnv2_winner["resolved_config"]:
+                    cfg[key] = copy.deepcopy(mnv2_winner["resolved_config"][key])
+            donor_exp_id = mnv2_winner["exp_id"]
 
-    # 3. Apply explicit experiment overrides
-    cfg.update(copy.deepcopy(exp_spec.get("overrides", {})))
+    # 2. Apply explicit experiment overrides
+    overrides = copy.deepcopy(exp_spec.get("overrides", {}))
+    cfg.update(overrides)
 
-    # 4. Adjust safe initial VRAM batch size for ResNet-50 at high resolution (300x300)
-    if cfg.get("backbone") == "resnet50" and int(cfg.get("image_size", 224)) >= 300:
-        if int(cfg.get("batch_size", 16)) > 8:
-            cfg["batch_size"] = 8
-            cfg["grad_accum_steps"] = max(1, effective_batch_target // 8)
+    # 3. Assign VRAM-safe `(batch_size, grad_accum_steps)` for `(backbone, image_size)` preserving effective batch size
+    bs_default, ga_default = default_batch_and_accum_for(
+        str(cfg.get("backbone", "mobilenet_v2")),
+        int(cfg.get("image_size", 224)),
+        effective_batch_target=effective_batch_target,
+    )
+    if "batch_size" not in overrides or (
+        str(cfg.get("backbone")) == "resnet50" and int(cfg.get("image_size", 224)) >= 300
+    ):
+        cfg["batch_size"] = bs_default
+        cfg["grad_accum_steps"] = ga_default
+
+    # 4. Deterministically resolve `"use_tta": "auto_best"` so saved & expected configs match on `--resume`
+    if cfg.get("use_tta") == "auto_best":
+        if not allow_partial_prereqs:
+            _verify_candidates_completed(
+                ["S4_tta_eval"], state, "S4_temp_scaling auto_best TTA resolution", allow_partial=False
+            )
+        donor_val_f1 = float(
+            state.get("experiments", {}).get(donor_exp_id or "", {}).get("metrics", {}).get("val_macro_f1", 0.0)
+        )
+        tta_val_f1 = float(
+            state.get("experiments", {}).get("S4_tta_eval", {}).get("metrics", {}).get("val_macro_f1", -1.0)
+        )
+        cfg["use_tta"] = bool(tta_val_f1 >= donor_val_f1)
 
     return cfg, donor_exp_id
+
+
+def is_completed_experiment_stale(
+    exp_spec: dict,
+    exp_state: dict,
+    expected_cfg: dict,
+    expected_donor: Optional[str],
+    state: dict,
+) -> Tuple[bool, str]:
+    """Detect whether a COMPLETED downstream experiment is stale due to an upstream winner/config change.
+
+    OOM Safety Rule: differences solely in `batch_size` and `grad_accum_steps` produced by
+    OOM auto-recovery (where `batch_size * grad_accum_steps` effective batch size is preserved
+    or `oom_retries > 0`) are NEVER treated as stale, preventing restart loops during `--resume`.
+    """
+    saved_donor = exp_state.get("donor_exp_id")
+    if saved_donor != expected_donor:
+        return True, f"donor changed ({saved_donor} -> {expected_donor})"
+
+    # For eval-only Stage 4 experiments, also detect if the same donor checkpoint was re-trained
+    if exp_spec.get("eval_only", False) and expected_donor:
+        saved_donor_ts = exp_state.get("donor_updated_at")
+        cur_donor_ts = state.get("experiments", {}).get(expected_donor, {}).get("updated_at")
+        if saved_donor_ts and cur_donor_ts and saved_donor_ts != cur_donor_ts:
+            return True, f"donor checkpoint '{expected_donor}' was re-trained ({saved_donor_ts} -> {cur_donor_ts})"
+
+    saved_cfg = exp_state.get("resolved_config") or {}
+    for key in STALE_CHECK_HPARAM_KEYS:
+        if key in expected_cfg and saved_cfg.get(key) != expected_cfg.get(key):
+            return True, f"inherited/resolved '{key}' changed ({saved_cfg.get(key)} -> {expected_cfg.get(key)})"
+
+    saved_bs = int(saved_cfg.get("batch_size", 32))
+    saved_ga = int(saved_cfg.get("grad_accum_steps", 1))
+    exp_bs = int(expected_cfg.get("batch_size", 32))
+    exp_ga = int(expected_cfg.get("grad_accum_steps", 1))
+    oom_retries = int(exp_state.get("metrics", {}).get("oom_retries", 0))
+    if (saved_bs * saved_ga) != (exp_bs * exp_ga) and oom_retries == 0:
+        return True, f"effective_batch_size changed ({saved_bs * saved_ga} -> {exp_bs * exp_ga})"
+
+    return False, ""
 
 
 # ==============================================================================
@@ -1545,22 +1752,8 @@ def generate_tuning_summary_markdown(
     summary_md_path: Path,
     stage_exp_ids: Dict[int, List[str]],
 ) -> Optional[Path]:
-    """Build `outputs/tuning_summary.md` comparing MobileNetV2 Winner vs ResNet-50 Benchmark."""
-    mnv2_pool: List[str] = []
-    for s in (1, 2, 3, 4):
-        mnv2_pool.extend(stage_exp_ids.get(s, []))
-
-    mnv2_best = pick_best_experiment(mnv2_pool, state)
-    # Prefer calibrated `S4_temp_scaling` if completed and tied on val_macro_f1 with lower ECE
-    s4_cal = state["experiments"].get("S4_temp_scaling", {})
-    if (
-        mnv2_best is not None
-        and s4_cal.get("status") == "COMPLETED"
-        and s4_cal.get("metrics")
-        and float(s4_cal["metrics"]["val_macro_f1"]) >= float(mnv2_best["metrics"]["val_macro_f1"]) - 1e-4
-    ):
-        mnv2_best = s4_cal
-
+    """Build `outputs/tuning_summary.md` comparing the SINGLE Stage 1-3 MobileNetV2 Winner vs ResNet-50."""
+    mnv2_best = select_mobilenetv2_winner(state, stage_exp_ids, allow_partial=True)
     r50_best = pick_best_experiment(stage_exp_ids.get(5, []), state)
     if mnv2_best is None and r50_best is None:
         return None
@@ -1574,8 +1767,8 @@ def generate_tuning_summary_markdown(
         "",
         "## 1. Staged Ablation Progression",
         "",
-        "| Exp ID | Stage | Backbone | Res | Preproc | Val Macro-F1 | Test Acc | Test Macro-F1 | OOD Rej @90% | Test ECE | Size (MB) | Latency (ms) |",
-        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+        "| Exp ID | Stage | Donor | Backbone | Res | Preproc | Val Macro-F1 | Test Acc | Test Macro-F1 | OOD Rej @90% | Test ECE | Size (MB) | Latency (ms) |",
+        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
     ]
 
     for s in sorted(stage_exp_ids.keys()):
@@ -1584,10 +1777,11 @@ def generate_tuning_summary_markdown(
             if info.get("status") != "COMPLETED" or not info.get("metrics"):
                 continue
             m = info["metrics"]
+            donor_cell = f"`{info['donor_exp_id']}`" if info.get("donor_exp_id") else "—"
             tta_tag = "+TTA" if m.get("use_tta") else ""
             t_tag = f" (T={m.get('temperature', 1.0):.2f})" if float(m.get("temperature", 1.0)) != 1.0 else ""
             lines.append(
-                f"| `{eid}` | S{s} | `{m['backbone']}` | {m['image_size']} | `{m['preprocess_mode']}`{tta_tag}{t_tag} | "
+                f"| `{eid}` | S{s} | {donor_cell} | `{m['backbone']}` | {m['image_size']} | `{m['preprocess_mode']}`{tta_tag}{t_tag} | "
                 f"{m['val_macro_f1']*100:.2f}% | {m['test_acc']*100:.2f}% | {m['test_macro_f1']*100:.2f}% | "
                 f"{m['ood_rejection_90_pct']:.2f}% | {m['test_ece']:.4f} | {m['model_size_mb']:.2f} | {m['latency_ms']:.2f} |"
             )
@@ -1595,20 +1789,31 @@ def generate_tuning_summary_markdown(
     if mnv2_best is not None and r50_best is not None:
         mm = mnv2_best["metrics"]
         rm = r50_best["metrics"]
+        mc = mnv2_best.get("resolved_config", {})
+        rc = r50_best.get("resolved_config", {})
 
-        # Load test predictions for paired Exact McNemar test
+        # Load test predictions for paired Exact McNemar test AND symmetric Temperature Scaling
         mcnemar_line = "N/A"
         mnv2_npz = runs_dir / mnv2_best["exp_id"] / "test_predictions.npz"
         r50_npz = runs_dir / r50_best["exp_id"] / "test_predictions.npz"
         mcnemar_res = None
+        mnv2_t: Optional[float] = None
+        r50_t: Optional[float] = None
+        mnv2_cal_metrics: Optional[Dict[str, Any]] = None
+        r50_cal_metrics: Optional[Dict[str, Any]] = None
+
         if mnv2_npz.exists() and r50_npz.exists():
             d_a = np.load(mnv2_npz)
             d_b = np.load(r50_npz)
             if np.array_equal(d_a["y_true"], d_b["y_true"]):
-                # Also compute Temperature-Scaled ECE on ResNet-50 validation logits for fair calibration parity
+                mnv2_t = fit_temperature_scaling(d_a["val_logits"], d_a["val_labels"])
+                mnv2_cal_probs = logits_to_probs(d_a["test_logits"], temperature=mnv2_t)
+                mnv2_cal_metrics = evaluate_predictions_comprehensive(d_a["y_true"], mnv2_cal_probs)
+
                 r50_t = fit_temperature_scaling(d_b["val_logits"], d_b["val_labels"])
                 r50_cal_probs = logits_to_probs(d_b["test_logits"], temperature=r50_t)
-                r50_cal_ece = compute_ece(d_b["y_true"], r50_cal_probs)
+                r50_cal_metrics = evaluate_predictions_comprehensive(d_b["y_true"], r50_cal_probs)
+
                 mcnemar_res = mcnemar_exact_test(d_a["y_true"], d_a["y_pred"], d_b["y_pred"])
                 sig_txt = (
                     "Statistically Significant (p < 0.05)"
@@ -1619,10 +1824,15 @@ def generate_tuning_summary_markdown(
                     f"p = {mcnemar_res['p_value']:.4f} ({sig_txt}; "
                     f"MobileNetV2-only={mcnemar_res['a_only_correct']}, ResNet50-only={mcnemar_res['b_only_correct']})"
                 )
-            else:
-                r50_cal_ece = rm["test_ece"]
-        else:
-            r50_cal_ece = rm["test_ece"]
+
+        m_cfg_summary = (
+            f"`{mc.get('unfreeze_mode')}({mc.get('unfreeze_fraction')})` / "
+            f"`{mc.get('scheduler')}` / `{mc.get('loss_type')}` / `{mc.get('aug_mode')}`"
+        )
+        r_cfg_summary = (
+            f"`{rc.get('unfreeze_mode')}({rc.get('unfreeze_fraction')})` / "
+            f"`{rc.get('scheduler')}` / `{rc.get('loss_type')}` / `{rc.get('aug_mode')}`"
+        )
 
         lines += [
             "",
@@ -1630,22 +1840,37 @@ def generate_tuning_summary_markdown(
             "",
             f"| Metric | MobileNetV2 (`{mnv2_best['exp_id']}`) | ResNet-50 (`{r50_best['exp_id']}`) |",
             "| :--- | :---: | :---: |",
-            f"| **5-Class Test Accuracy** | **{mm['test_acc']*100:.2f}%** | **{rm['test_acc']*100:.2f}%** |",
-            f"| **5-Class Test Macro-F1** | **{mm['test_macro_f1']*100:.2f}%** | **{rm['test_macro_f1']*100:.2f}%** |",
-            f"| 4-Class Ocular Accuracy (Renorm) | {mm['eye_4class_acc_pct']:.2f}% | {rm['eye_4class_acc_pct']:.2f}% |",
+            f"| Config Source / Donor | `{mnv2_best['exp_id']}` (Stage {mnv2_best.get('stage', mm.get('stage', '?'))} Winner) | `{r50_best.get('donor_exp_id')}` |",
+            f"| Resolution & Preprocessing | `{mm['image_size']}x{mm['image_size']}` + `{mm['preprocess_mode']}` | `{rm['image_size']}x{rm['image_size']}` + `{rm['preprocess_mode']}` |",
+            f"| Unfreeze / Sched / Loss / Aug | {m_cfg_summary} | {r_cfg_summary} |",
+            f"| **5-Class Test Accuracy (Raw, T=1.0)** | **{mm['test_acc']*100:.2f}%** | **{rm['test_acc']*100:.2f}%** |",
+            f"| **5-Class Test Macro-F1 (Raw, T=1.0)** | **{mm['test_macro_f1']*100:.2f}%** | **{rm['test_macro_f1']*100:.2f}%** |",
+            f"| 4-Class Ocular Accuracy (Renorm, Raw) | {mm['eye_4class_acc_pct']:.2f}% | {rm['eye_4class_acc_pct']:.2f}% |",
             f"| Recall `cataract` | {mm['recall_cataract']*100:.2f}% | {rm['recall_cataract']*100:.2f}% |",
             f"| Recall `diabetic_retinopathy` | {mm['recall_diabetic_retinopathy']*100:.2f}% | {rm['recall_diabetic_retinopathy']*100:.2f}% |",
             f"| Recall `glaucoma` | {mm['recall_glaucoma']*100:.2f}% | {rm['recall_glaucoma']*100:.2f}% |",
             f"| Recall `non_fundus` (OOD) | {mm['recall_non_fundus']*100:.2f}% | {rm['recall_non_fundus']*100:.2f}% |",
             f"| Recall `normal` | {mm['recall_normal']*100:.2f}% | {rm['recall_normal']*100:.2f}% |",
-            f"| Layer-2 OOD Rejection Rate | {mm['l2_ood_rejection_pct']:.2f}% | {rm['l2_ood_rejection_pct']:.2f}% |",
-            f"| **OOD Safe Rejection Rate @ 90% Threshold** | **{mm['ood_rejection_90_pct']:.2f}%** | **{rm['ood_rejection_90_pct']:.2f}%** |",
-            f"| Confident Valid Eye Acc @ >=90% (Coverage) | {mm['eye_conf_90_acc_pct']:.2f}% ({mm['eye_conf_90_cov_pct']:.1f}%) | {rm['eye_conf_90_acc_pct']:.2f}% ({rm['eye_conf_90_cov_pct']:.1f}%) |",
-            f"| Expected Calibration Error (ECE) | {mm['test_ece']:.4f} | {rm['test_ece']:.4f} (Temp-Scaled: {r50_cal_ece:.4f}) |",
+            f"| Layer-2 OOD Rejection Rate (Raw, T=1.0) | {mm['l2_ood_rejection_pct']:.2f}% | {rm['l2_ood_rejection_pct']:.2f}% |",
+            f"| **OOD Safe Rejection Rate @ 90% Threshold (Raw, T=1.0)** | **{mm['ood_rejection_90_pct']:.2f}%** | **{rm['ood_rejection_90_pct']:.2f}%** |",
+            f"| Confident Valid Eye Acc @ >=90% (Coverage, Raw) | {mm['eye_conf_90_acc_pct']:.2f}% ({mm['eye_conf_90_cov_pct']:.1f}%) | {rm['eye_conf_90_acc_pct']:.2f}% ({rm['eye_conf_90_cov_pct']:.1f}%) |",
+            f"| Expected Calibration Error — ECE (Raw, T=1.0) | {mm['test_ece']:.4f} | {rm['test_ece']:.4f} |",
+        ]
+
+        if mnv2_cal_metrics is not None and r50_cal_metrics is not None:
+            lines += [
+                f"| Optimal Validation Temperature (`T_opt`) | `{mnv2_t:.4f}` | `{r50_t:.4f}` |",
+                f"| **Post-Temp-Scaling ECE** | **{mnv2_cal_metrics['test_ece']:.4f}** | **{r50_cal_metrics['test_ece']:.4f}** |",
+                f"| Post-Temp-Scaling Layer-2 OOD Rejection Rate | {mnv2_cal_metrics['l2_ood_rejection_pct']:.2f}% | {r50_cal_metrics['l2_ood_rejection_pct']:.2f}% |",
+                f"| **Post-Temp-Scaling OOD Safe Rejection @ 90%** | **{mnv2_cal_metrics['ood_rejection_90_pct']:.2f}%** | **{r50_cal_metrics['ood_rejection_90_pct']:.2f}%** |",
+                f"| Post-Temp-Scaling Confident Eye Acc @ >=90% (Coverage) | {mnv2_cal_metrics['eye_conf_90_acc_pct']:.2f}% ({mnv2_cal_metrics['eye_conf_90_cov_pct']:.1f}%) | {r50_cal_metrics['eye_conf_90_acc_pct']:.2f}% ({r50_cal_metrics['eye_conf_90_cov_pct']:.1f}%) |",
+            ]
+
+        lines += [
             f"| Checkpoint File Size (MB) | {mm['model_size_mb']:.2f} MB | {rm['model_size_mb']:.2f} MB |",
             f"| Mean Inference Latency (batch=1) | {mm['latency_ms']:.2f} ms | {rm['latency_ms']:.2f} ms |",
             "",
-            "### Paired Exact McNemar Test",
+            "### Paired Exact McNemar Test (Raw Base Predictions)",
             f"- **Result**: {mcnemar_line}",
             "",
             "## 3. Non-Destructive Deployment Recommendation",
@@ -1822,9 +2047,41 @@ def main() -> None:
         eid = spec["exp_id"]
         exp_state = state["experiments"][eid]
 
+        # Enforce strict upstream prerequisite completion when resolving concrete config
+        resolved_cfg, donor_id = resolve_experiment_config(
+            spec,
+            defaults,
+            state,
+            stage_exp_ids,
+            effective_batch_target=eff_batch,
+            allow_partial_prereqs=False,
+        )
+        if args.dry_run and args.max_epochs is None:
+            resolved_cfg["total_epochs"] = 1
+            resolved_cfg["freeze_epochs"] = 0
+        elif args.max_epochs is not None:
+            resolved_cfg["total_epochs"] = int(args.max_epochs)
+
+        donor_updated_at = (
+            state["experiments"].get(donor_id, {}).get("updated_at") if donor_id else None
+        )
+
         if not args.force_restart and exp_state.get("status") == "COMPLETED":
-            print(f"[SKIP] {eid} is already COMPLETED (val_macro_f1={exp_state.get('best_val_macro_f1')}).")
-            continue
+            is_stale, stale_reason = is_completed_experiment_stale(
+                spec, exp_state, resolved_cfg, donor_id, state
+            )
+            if not is_stale:
+                print(
+                    f"[SKIP] {eid} is already COMPLETED "
+                    f"(val_macro_f1={exp_state.get('best_val_macro_f1')}, donor={donor_id or 'none'})."
+                )
+                continue
+            print(f"[RESTART-STALE] {eid} invalidated because {stale_reason}. Re-running...")
+            last_p = runs_dir / eid / "last_checkpoint.pth"
+            if last_p.exists():
+                last_p.unlink()
+            exp_state["status"] = "PENDING"
+            exp_state["last_epoch"] = 0
 
         if args.force_restart:
             last_p = runs_dir / eid / "last_checkpoint.pth"
@@ -1833,18 +2090,18 @@ def main() -> None:
             exp_state["status"] = "PENDING"
             exp_state["last_epoch"] = 0
 
-        resolved_cfg, donor_id = resolve_experiment_config(
-            spec, defaults, state, stage_exp_ids, effective_batch_target=eff_batch
-        )
-        if args.dry_run and args.max_epochs is None:
-            resolved_cfg["total_epochs"] = 1
-            resolved_cfg["freeze_epochs"] = 0
-        elif args.max_epochs is not None:
-            resolved_cfg["total_epochs"] = int(args.max_epochs)
+        if donor_id:
+            print(
+                f"[INHERIT] {eid} <- donor={donor_id} "
+                f"(size={resolved_cfg['image_size']}, preproc={resolved_cfg['preprocess_mode']}, "
+                f"unfreeze={resolved_cfg['unfreeze_mode']}@{resolved_cfg.get('unfreeze_fraction')}, "
+                f"sched={resolved_cfg['scheduler']}, loss={resolved_cfg['loss_type']}, aug={resolved_cfg['aug_mode']})"
+            )
 
         exp_state["status"] = "RUNNING"
         exp_state["resolved_config"] = resolved_cfg
         exp_state["donor_exp_id"] = donor_id
+        exp_state["donor_updated_at"] = donor_updated_at
         exp_state["updated_at"] = now_iso()
         atomic_write_json(state_path, state)
 
@@ -1877,12 +2134,19 @@ def main() -> None:
                 )
                 return
 
+            metrics_row["donor_exp_id"] = donor_id or ""
+            # Persist any OOM-recovered batch_size / grad_accum_steps in resolved_config
+            resolved_cfg["batch_size"] = metrics_row["batch_size"]
+            resolved_cfg["grad_accum_steps"] = metrics_row["grad_accum_steps"]
+
             exp_state.update(
                 {
                     "status": "COMPLETED",
                     "best_val_macro_f1": metrics_row["val_macro_f1"],
                     "metrics": metrics_row,
                     "resolved_config": resolved_cfg,
+                    "donor_exp_id": donor_id,
+                    "donor_updated_at": donor_updated_at,
                     "updated_at": now_iso(),
                 }
             )
@@ -1893,6 +2157,12 @@ def main() -> None:
                 state["stage_winners"][str(s_num)] = {
                     "exp_id": st_winner["exp_id"],
                     "val_macro_f1": st_winner["metrics"]["val_macro_f1"],
+                }
+            mnv2_overall = select_mobilenetv2_winner(state, stage_exp_ids, allow_partial=True)
+            if mnv2_overall is not None:
+                state["stage_winners"]["mobilenetv2_s1_s3_winner"] = {
+                    "exp_id": mnv2_overall["exp_id"],
+                    "val_macro_f1": mnv2_overall["metrics"]["val_macro_f1"],
                 }
 
             state["updated_at"] = now_iso()
