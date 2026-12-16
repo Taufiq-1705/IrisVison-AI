@@ -1,3 +1,9 @@
+-- =============================================================================
+-- IrisVision AI — Demo Seed Data (Fictional Data Only)
+-- =============================================================================
+-- Execute after `02_schema.sql` while connected to `irisvision_ai_v2`.
+-- Note: Uses fictional codes/names only (no real patient PII).
+-- =============================================================================
 
 INSERT INTO users (
     user_id,
@@ -41,21 +47,6 @@ VALUES
     NOW()
 );
 
-
-
-
-SELECT
-    user_id,
-    nama_lengkap,
-    email,
-    role,
-    status
-FROM users
-ORDER BY role;
-
-
-
-
 INSERT INTO faskes_profile (
     faskes_id,
     nama_faskes,
@@ -70,8 +61,6 @@ VALUES (
     'Ungaran, Kabupaten Semarang',
     'RS Mata Demo Semarang'
 );
-
-
 
 INSERT INTO patients (
     patient_id,
@@ -95,13 +84,6 @@ VALUES
     'P',
     NOW()
 );
-
-
-
-SELECT *
-FROM patients;
-
-
 
 INSERT INTO screenings (
     screening_id,
@@ -136,15 +118,6 @@ VALUES (
     NULL
 );
 
-
-
-
-SELECT *
-FROM screenings;
-
-
-
-
 INSERT INTO fundus_images (
     image_id,
     screening_id,
@@ -167,13 +140,6 @@ VALUES (
     1080,
     NOW()
 );
-
-
-
-SELECT *
-FROM fundus_images;
-
-
 
 INSERT INTO ai_results (
     result_id,
@@ -203,14 +169,6 @@ VALUES (
     NOW()
 );
 
-
-
-SELECT *
-FROM ai_results;
-
-
-
-
 INSERT INTO doctor_reviews (
     review_id,
     screening_id,
@@ -236,14 +194,6 @@ VALUES (
     NULL
 );
 
-
-
-
-SELECT *
-FROM doctor_reviews;
-
-
-
 INSERT INTO activity_logs (
     log_id,
     user_id,
@@ -266,61 +216,3 @@ VALUES (
     '127.0.0.1',
     NOW()
 );
-
-
-
-SELECT *
-FROM activity_logs;
-
-
-
-SELECT
-    p.kode_pasien,
-    u.nama_lengkap AS petugas,
-    s.status AS status_pemeriksaan,
-    fi.sisi_mata,
-    ai.kelas_prediksi,
-    ai.confidence,
-    d.keputusan AS keputusan_dokter,
-    d.rekomendasi,
-    l.kode_aksi,
-    l.hasil AS status_log
-FROM screenings s
-JOIN patients p
-    ON s.patient_id = p.patient_id
-JOIN users u
-    ON s.created_by = u.user_id
-JOIN fundus_images fi
-    ON s.screening_id = fi.screening_id
-JOIN ai_results ai
-    ON fi.image_id = ai.image_id
-JOIN doctor_reviews d
-    ON s.screening_id = d.screening_id
-JOIN activity_logs l
-    ON s.screening_id = l.target_id;
-
-
-
-SELECT
-    result_id,
-    LENGTH(result_id::TEXT) AS panjang_uuid,
-    image_id,
-    kelas_prediksi
-FROM ai_results;
-
-
-
-
-SELECT
-    current_database() AS nama_database,
-    inet_server_addr() AS alamat_server,
-    inet_server_port() AS port_server,
-    version() AS versi_postgresql;
-
-
-
-
-SELECT datname
-FROM pg_database
-ORDER BY datname;
-
