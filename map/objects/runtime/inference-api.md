@@ -19,11 +19,11 @@ Separates HTTP/CORS/Pydantic contracts from ML primitives in `src/` so training,
 
 ## Shape
 
-- Startup `lifespan()` loads Layer 1 Gatekeeper (`models/gatekeeper_best.pth`) and Layer 2 5-class model (`models/ai_sentinel_5class_best.pth`, fallback `models/ai_sentinel_best.pth`), `GradCAM` hook, and initializes optional PostgreSQL engine (`backend/app/db.py`) if `DATABASE_URL` is set.
-- Endpoints: `GET /health`, `GET /api/db/health`, `POST /api/v1/predict` (returns `200`, `400`, `422 rejected_ood`, or `503` + best-effort anonymized audit log), `GET /` (Tailwind HTML dashboard).
+- Startup `lifespan()` loads Layer 1 Gatekeeper (`models/gatekeeper_best.pth`) and Layer 2 5-class model (`models/ai_sentinel_5class_best.pth`, fallback `models/ai_sentinel_best.pth`) plus `GradCAM` hook.
+- Endpoints: `GET /health`, `POST /api/v1/predict` (returns `200`, `400`, `422 rejected_ood`, or `503`), `GET /` (Tailwind HTML dashboard).
 - Index guard: resolves `target_raw_idx = model_classes.index(predicted_class)` before `GradCAM` so `normal` (index `4` in 5-class) never renders `non_fundus` (index `3`).
 
-Citations: `app/main.py:76-140`, `app/main.py:300-350`, `app/main.py:353-506`, `backend/back.md:1-60`
+Citations: `app/main.py:76-127`, `app/main.py:291-321`, `app/main.py:324-469`, `backend/back.md:1-60`
 
 ## Connected to
 

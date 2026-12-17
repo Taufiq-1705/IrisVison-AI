@@ -61,13 +61,10 @@ dist/
 *.local
 
 # ==============================================================================
-# Environment, IDE, Office Locks, Database Backups, & OS Artifacts
+# Environment, IDE, Office Locks, & OS Artifacts
 # ==============================================================================
 .env
 .env.*
-backups/
-*.dump
-*.sql.gz
 .agents/skills/
 .vscode/
 .idea/

@@ -24,7 +24,7 @@ import time
 from typing import Dict, Optional
 
 import cv2
-from fastapi import FastAPI, File, HTTPException, Request, UploadFile, status
+from fastapi import FastAPI, File, HTTPException, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse
 import numpy as np
@@ -59,8 +59,6 @@ from src.dataset import get_default_transforms
 from src.evaluate import GradCAM, load_trained_model
 from src.image_validator import FundusImage, ImageValidationError
 from src.preprocess import preprocess_image
-from backend.app.db import check_db_connection, dispose_db_engine, init_db_engine
-from backend.app.services.audit import record_activity
 
 app_state: dict = {
     "model": None,
@@ -121,19 +119,8 @@ async def lifespan(app: FastAPI):
             f"on {device} | Confidence Threshold: {CONFIDENCE_THRESHOLD * 100:.0f}%"
         )
 
-    # 3. Initialize optional PostgreSQL database engine (stateless fallback if unset)
-    init_db_engine()
-    db_status = check_db_connection()
-    if db_status["connected"]:
-        print(f"[INFO] PostgreSQL Database Connected ({db_status['dialect']}).")
-    elif db_status["configured"]:
-        print(f"[WARN] DATABASE_URL configured but DB connection failed: {db_status['error']}")
-    else:
-        print("[INFO] DATABASE_URL not set; running in stateless AI inference mode.")
-
     yield
 
-    dispose_db_engine()
     if app_state["cam_extractor"] is not None:
         app_state["cam_extractor"].close()
     print("[INFO] AI Sentinel API Shutdown Cleanly.")
@@ -176,8 +163,6 @@ class HealthResponse(BaseModel):
     confidence_threshold: float = Field(..., examples=[0.90])
     classes: list[str] = Field(..., examples=[CLASSES])
     model_classes: list[str] = Field(default_factory=lambda: CLASSES)
-    database_configured: bool = Field(default=False, examples=[False])
-    database_connected: bool = Field(default=False, examples=[False])
     version: str = Field(..., examples=["2.0.0"])
 
 
@@ -316,7 +301,6 @@ def health_check() -> HealthResponse:
     model_classes = app_state.get("model_classes", CLASSES)
     gk_loaded = app_state.get("gatekeeper_model") is not None
     ood_enabled = gk_loaded or (OOD_CLASS_NAME in model_classes)
-    db_status = check_db_connection()
 
     return HealthResponse(
         status="healthy" if app_state["model"] is not None else "degraded",
@@ -333,30 +317,12 @@ def health_check() -> HealthResponse:
         confidence_threshold=CONFIDENCE_THRESHOLD,
         classes=CLASSES,
         model_classes=model_classes,
-        database_configured=bool(db_status.get("configured", False)),
-        database_connected=bool(db_status.get("connected", False)),
         version="2.0.0",
     )
 
 
-@app.get("/api/db/health")
-def database_health_check():
-    """Verify PostgreSQL connectivity and presence of the 8 clinical schema tables."""
-    db_status = check_db_connection(include_schema_check=True)
-    if not db_status["connected"]:
-        return JSONResponse(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            content={
-                "status": "unavailable" if db_status["configured"] else "unconfigured",
-                **db_status,
-            },
-        )
-    return {"status": "connected", **db_status}
-
-
 @app.post("/api/v1/predict", response_model=PredictionResponse)
 async def predict_ocular_disease(
-    request: Request,
     file: UploadFile = File(..., description="Ocular image file (JPG, PNG)"),
 ):
     """Run 2-Layer Defense-in-Depth OOD check followed by 4-class ocular disease diagnosis."""
@@ -397,15 +363,6 @@ async def predict_ocular_disease(
 
         if gatekeeper_eye_score < GATEKEEPER_EYE_THRESHOLD:
             elapsed_ms = round((time.time() - t0) * 1000.0, 2)
-            client_ip = request.client.host if request.client else None
-            record_activity(
-                kode_aksi="AI_PREDICT_REJECTED_OOD",
-                jenis_target="ai_inference",
-                hasil="gagal",
-                keterangan=f"Rejected by layer1_gatekeeper (score={gatekeeper_eye_score})",
-                ip_address=client_ip,
-                best_effort=True,
-            )
             msg = "Gambar ditolak oleh Gatekeeper: Citra yang diunggah bukan foto fundus retina."
             return JSONResponse(
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
@@ -439,15 +396,6 @@ async def predict_ocular_disease(
 
         if raw_pred_class == OOD_CLASS_NAME or non_fundus_score > L2_NON_FUNDUS_THRESHOLD:
             elapsed_ms = round((time.time() - t0) * 1000.0, 2)
-            client_ip = request.client.host if request.client else None
-            record_activity(
-                kode_aksi="AI_PREDICT_REJECTED_OOD",
-                jenis_target="ai_inference",
-                hasil="gagal",
-                keterangan=f"Rejected by layer2_5class_non_fundus (score={non_fundus_score})",
-                ip_address=client_ip,
-                best_effort=True,
-            )
             msg = (
                 "Gambar ditolak oleh Model Utama: Citra tidak memenuhi kriteria "
                 "foto fundus retina yang valid."
@@ -501,18 +449,6 @@ async def predict_ocular_disease(
     gradcam_b64 = generate_gradcam_base64(prep_rgb, target_raw_idx)
 
     elapsed_ms = round((time.time() - t0) * 1000.0, 2)
-    client_ip = request.client.host if request.client else None
-    record_activity(
-        kode_aksi="AI_PREDICT_SUCCESS",
-        jenis_target="ai_inference",
-        hasil="berhasil",
-        keterangan=(
-            f"class={predicted_class}; conf={round(pred_conf, 4)}; "
-            f"status={diagnosis_status}; latency_ms={elapsed_ms}"
-        ),
-        ip_address=client_ip,
-        best_effort=True,
-    )
 
     return PredictionResponse(
         status="success",
